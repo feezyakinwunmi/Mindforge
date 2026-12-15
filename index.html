@@ -1,0 +1,2879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mindforge</title>
+<meta name="claude:search" content="Mindforge is a brain-training web game that opens with a comic story, The Arókò, about an inventor who vanished the night her lagoon tower went dark, with clues hidden in its pages and a master quest of three locked doors. It has four modes: a detective case solved by finding the broken alibi, a logic lab with a number sequence, a lights-out grid and a label riddle, a hidden-object hunt in an illustrated attic, and a 3D escape room. Players earn XP, climb ranks and get a short lesson on the thinking skill each mode trains. Dark petrol-blue game world with coral, sky blue, lime and pink accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* ===== DESIGN PLAN: one night-time game world. Petrol blue ground, bone text, each mode owns one accent. ===== */
+:root{color-scheme:dark;--bg:#0c2b33;--bg2:#103844;--card:#14414e;--line:#1f5462;--ink:#f1e9d6;--mute:#a7c1c0;--coral:#ff6a45;--sky:#5cc8ff;--lime:#c9e45c;--pink:#ff9ec7;--acc:var(--coral)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Syne,"DM Sans",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:10px 20px;border:0;border-radius:999px;background:var(--acc);color:#14110f;font-weight:700;transition:transform .15s,filter .15s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn:disabled{opacity:.4;pointer-events:none}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ======================================================================
+     TOP BAR — logo, rank, XP bar, sound toggle. Shared by every screen.
+     ====================================================================== -->
+<style>
+.top{position:sticky;top:0;z-index:30;background:rgba(12,43,51,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 20px Syne,sans-serif}
+.logo svg{width:32px;height:32px}
+.hud{margin-left:auto;display:flex;align-items:center;gap:14px}
+.rank{font-size:14px;color:var(--mute);text-align:right;line-height:1.2}
+.rank b{display:block;color:var(--ink);font-size:15px}
+.xpbar{width:clamp(90px,18vw,200px);height:10px;border-radius:9px;background:var(--bg2);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),var(--pink));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.snd{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg2);display:grid;place-items:center}
+.snd svg{width:20px;height:20px}
+@media(max-width:520px){.rank span{display:none}.logo span{display:none}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#home" aria-label="Mindforge home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ff6a45"/><path d="M9 21V11l7 7 7-7v10" stroke="#0c2b33" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>
+      <span>MINDFORGE</span>
+    </a>
+    <div class="hud">
+      <div class="rank"><b id="rankName">Rookie</b><span id="xpText">0 XP</span></div>
+      <div class="xpbar" aria-hidden="true"><i id="xpFill"></i></div>
+      <button class="snd" id="sndBtn" aria-label="Turn sound off">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndWave" d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ======================================================================
+     SCREEN: HOME HUB — hero with a live neural network, mode cards, roadmap.
+     ====================================================================== -->
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:center;padding:40px 0 24px}
+.hero h1{font-size:clamp(40px,7vw,76px);letter-spacing:-.02em}
+.hero p{font-size:17px;color:var(--mute);max-width:46ch;margin:18px 0 26px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.brain{position:relative;aspect-ratio:1.25;border-radius:28px;background:radial-gradient(circle at 50% 45%,#164a58,#0c2b33 70%);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.brain canvas{position:absolute;inset:0;width:100%;height:100%}
+.brain .chip{position:absolute;padding:8px 14px;border-radius:999px;background:rgba(12,43,51,.8);font-size:14px;font-weight:700;box-shadow:inset 0 0 0 1px var(--line);animation:bob 5s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:20px 0 40px}
+.mode{--acc:var(--coral);position:relative;display:flex;flex-direction:column;border-radius:24px;background:var(--card);padding:16px;text-decoration:none;color:var(--ink);overflow:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.mode:hover{transform:translateY(-6px) rotate(-.4deg);box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 2px var(--acc)}
+.mode svg{width:100%;height:auto;border-radius:16px;background:var(--bg2)}
+.mode h3{font-size:24px;margin:16px 0 6px}
+.mode p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.mode .meta{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.mode .tag{color:var(--acc);font-weight:700}
+.mode .best{color:var(--mute)}
+.soon{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:20px 0 56px;border-top:1px solid var(--line)}
+.soon h3{font-size:18px;margin-right:8px}
+.soon span{padding:8px 14px;border-radius:999px;background:var(--bg2);color:var(--mute);font-size:14px}
+.foot{padding:20px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:980px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);padding-top:24px}.brain{order:-1}}
+@media(max-width:520px){.modes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="home" class="screen">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Mindforge</h1>
+        <p>On a stormy night in Epe, an inventor vanished and her tower went dark. Read her story, then solve a theft, crack logic puzzles, search her attic and escape her locked study. Somewhere in all of it are three doors that lead to her.</p>
+        <div class="cta">
+          <a class="btn" href="#story" style="text-decoration:none;display:inline-grid;place-items:center">Read the story</a>
+          <a class="btn ghost" href="#quest" style="text-decoration:none;display:inline-grid;place-items:center">Go to the three doors</a>
+        </div>
+      </div>
+      <div class="brain" aria-hidden="true">
+        <canvas id="neural"></canvas>
+        <span class="chip" style="left:6%;top:10%;color:var(--coral)">Deduction</span>
+        <span class="chip" style="right:6%;top:18%;color:var(--sky);animation-delay:-1.2s">Patterns</span>
+        <span class="chip" style="left:10%;bottom:12%;color:var(--lime);animation-delay:-2.4s">Attention</span>
+        <span class="chip" style="right:8%;bottom:9%;color:var(--pink);animation-delay:-3.6s">Memory</span>
+      </div>
+    </section>
+
+    <!-- Master quest banner: the story that ties every mode together -->
+    <style>
+    .qband{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:8px;padding:clamp(18px,3vw,32px);border-radius:28px;background:#0a2128;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+    .qband h2{font:400 clamp(36px,5vw,58px)/1 Bangers,Syne,sans-serif;letter-spacing:.03em;color:var(--coral)}
+    .qband p{color:var(--mute);margin:12px 0 18px;max-width:56ch}
+    .qband .pips{display:flex;gap:10px;margin-bottom:18px}
+    .qband .pips span{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--card);font:400 22px Bangers,sans-serif;color:var(--mute)}
+    .qband .pips span.open{background:var(--lime);color:#0c2b33}
+    .qband svg{width:100%;height:auto}
+    @media(max-width:760px){.qband{grid-template-columns:minmax(0,1fr)}.qband svg{order:-1;max-height:200px}}
+    </style>
+    <section class="qband" aria-label="Master quest">
+      <div>
+        <h2>The Arókò</h2>
+        <p>Three doors stand between you and Dr Ife Daramola. The answers are hidden in her story and inside the four games. You will have to read her pages more than once. Most people never get past the first door.</p>
+        <div class="pips" id="hubPips"><span>I</span><span>II</span><span>III</span></div>
+        <div class="cta" style="display:flex;gap:12px;flex-wrap:wrap">
+          <a class="btn" href="#story" style="text-decoration:none;display:inline-grid;place-items:center">Read her pages</a>
+          <a class="btn ghost" href="#quest" style="text-decoration:none;display:inline-grid;place-items:center">Try a door</a>
+        </div>
+      </div>
+      <svg viewBox="0 0 400 250" aria-hidden="true" id="hubTower"></svg>
+    </section>
+
+    <section class="modes" aria-label="Game modes">
+      <!-- Detective card -->
+      <a class="mode" href="#detective" style="--acc:var(--coral)">
+        <svg viewBox="0 0 200 120" aria-hidden="true">
+          <rect x="30" y="18" width="92" height="84" rx="6" fill="#e9dcc0" transform="rotate(-6 76 60)"/>
+          <rect x="42" y="34" width="56" height="6" rx="3" fill="#b9a885" transform="rotate(-6 76 60)"/>
+          <rect x="42" y="48" width="44" height="6" rx="3" fill="#b9a885" transform="rotate(-6 76 60)"/>
+          <rect x="88" y="60" width="26" height="12" rx="2" fill="none" stroke="#ff6a45" stroke-width="3" transform="rotate(-18 101 66)"/>
+          <circle cx="128" cy="62" r="26" fill="rgba(92,200,255,.18)" stroke="#ff6a45" stroke-width="7"/>
+          <line x1="147" y1="82" x2="172" y2="106" stroke="#ff6a45" stroke-width="11" stroke-linecap="round"/>
+          <path d="M118 56c6-6 16-6 20 2M116 64c8-8 20-6 24 4M120 72c6-4 12-4 16 2" stroke="#f1e9d6" stroke-width="2" fill="none"/>
+        </svg>
+        <h3>Detective</h3>
+        <p>A painting vanished in a storm. Four suspects, one lie.</p>
+        <div class="meta"><span class="tag">Deduction</span><span class="best" data-best="detective">Not solved</span></div>
+      </a>
+      <!-- Logic lab card -->
+      <a class="mode" href="#logic" style="--acc:var(--sky)">
+        <svg viewBox="0 0 200 120" aria-hidden="true">
+          <g transform="translate(40 14)">
+            <rect width="22" height="22" rx="5" fill="#5cc8ff"/><rect x="26" width="22" height="22" rx="5" fill="#1f5462"/><rect x="52" width="22" height="22" rx="5" fill="#5cc8ff"/><rect x="78" width="22" height="22" rx="5" fill="#1f5462"/>
+            <rect y="26" width="22" height="22" rx="5" fill="#1f5462"/><rect x="26" y="26" width="22" height="22" rx="5" fill="#5cc8ff"/><rect x="52" y="26" width="22" height="22" rx="5" fill="#5cc8ff"/><rect x="78" y="26" width="22" height="22" rx="5" fill="#5cc8ff"/>
+            <rect y="52" width="22" height="22" rx="5" fill="#5cc8ff"/><rect x="26" y="52" width="22" height="22" rx="5" fill="#1f5462"/><rect x="52" y="52" width="22" height="22" rx="5" fill="#1f5462"/><rect x="78" y="52" width="22" height="22" rx="5" fill="#5cc8ff"/>
+          </g>
+          <text x="40" y="112" fill="#f1e9d6" font-family="Syne" font-weight="800" font-size="15">2 · 6 · 12 · 20 · ?</text>
+        </svg>
+        <h3>Logic Lab</h3>
+        <p>A sequence, a lights-out grid and a trick riddle.</p>
+        <div class="meta"><span class="tag">Patterns</span><span class="best" data-best="logic">Not solved</span></div>
+      </a>
+      <!-- Hidden object card -->
+      <a class="mode" href="#hunt" style="--acc:var(--lime)">
+        <svg viewBox="0 0 200 120" aria-hidden="true">
+          <path d="M0 0h200v120H0z" fill="#22383a"/>
+          <circle cx="100" cy="46" r="30" fill="#1d4866" stroke="#4a3526" stroke-width="7"/>
+          <circle cx="110" cy="38" r="8" fill="#f4ecd0"/>
+          <path d="M100 16v60M70 46h60" stroke="#4a3526" stroke-width="4"/>
+          <rect x="0" y="92" width="200" height="28" fill="#3b2a1f"/>
+          <g transform="translate(160 96) rotate(-20)"><circle cx="-8" r="6" fill="none" stroke="#c9e45c" stroke-width="3"/><rect x="-2" y="-1.5" width="20" height="3" fill="#c9e45c"/><rect x="13" y="1" width="3" height="5" fill="#c9e45c"/></g>
+          <rect x="18" y="60" width="10" height="32" fill="#6b4a33"/><rect x="30" y="66" width="8" height="26" fill="#3c4a5a"/><rect x="40" y="58" width="11" height="34" fill="#7a5c3e"/>
+        </svg>
+        <h3>Hidden Hunt</h3>
+        <p>Eight objects hide in a cluttered attic. Beat the clock.</p>
+        <div class="meta"><span class="tag">Attention</span><span class="best" data-best="hunt">Not played</span></div>
+      </a>
+      <!-- Escape room card -->
+      <a class="mode" href="#escape" style="--acc:var(--pink)">
+        <svg viewBox="0 0 200 120" aria-hidden="true">
+          <path d="M40 0l30 20v100H0V0z" fill="#16323a"/><path d="M160 0l-30 20v100h70V0z" fill="#16323a"/>
+          <rect x="70" y="20" width="60" height="100" fill="#1b4450"/>
+          <rect x="86" y="44" width="30" height="76" fill="#3a2418"/><circle cx="110" cy="84" r="2.5" fill="#e8b923"/>
+          <rect x="120" y="70" width="7" height="11" rx="1" fill="#ff9ec7"/>
+          <path d="M70 120l-30 0 30-20z" fill="#0f262d"/>
+          <circle cx="40" cy="104" r="7" fill="#c0262c"/><circle cx="160" cy="98" r="9" fill="#2f6fd0"/>
+        </svg>
+        <h3>3D Escape Room</h3>
+        <p>Look around a locked study. Find the code, open the door.</p>
+        <div class="meta"><span class="tag">Memory</span><span class="best" data-best="escape">Not escaped</span></div>
+      </a>
+    </section>
+
+    <section class="soon" aria-label="Coming next">
+      <h3>Coming next</h3>
+      <span>Memory palace</span><span>Cipher vault</span><span>Chess tactics</span><span>Daily case</span><span>Leaderboards</span>
+    </section>
+    <p class="foot">A Phantomire Technologies prototype. Progress is saved in this browser only.</p>
+  </div>
+</main>
+
+<!-- ======================================================================
+     SHARED SCREEN HEADER STYLE (used by each game screen)
+     ====================================================================== -->
+<style>
+.gbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:24px 0 18px}
+.gbar a.back{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--bg2);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.gbar h2{font-size:clamp(28px,4vw,44px)}
+.gbar .skill{margin-left:auto;color:var(--acc);font-weight:700}
+.panel{background:var(--card);border-radius:22px;padding:clamp(16px,2.4vw,26px)}
+.lead{color:var(--mute);max-width:70ch;margin:0}
+</style>
+
+<!-- ======================================================================
+     SCREEN: DETECTIVE — "The Lagoon Gallery Theft"
+     ====================================================================== -->
+<style>
+#detective{--acc:var(--coral)}
+.brief{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.casefile{position:relative;background:#e9dcc0;color:#2a2118;border-radius:18px;padding:24px 26px;transform:rotate(-.6deg)}
+.casefile h3{font-size:26px;margin-bottom:10px}
+.casefile p{margin:0 0 10px}
+.stamp{position:absolute;right:18px;top:14px;border:3px solid #c23b22;color:#c23b22;font:800 14px Syne;padding:4px 10px;border-radius:6px;transform:rotate(8deg)}
+.timeline{display:grid;gap:8px;align-content:start}
+.timeline div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 14px;border-radius:12px;background:var(--bg2);font-size:15px}
+.timeline b{color:var(--coral)}
+.det-h{font-size:22px;margin:32px 0 12px}
+.suspects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sus{background:var(--card);border-radius:18px;padding:12px;border:0;text-align:left;display:flex;flex-direction:column;gap:8px;transition:box-shadow .2s}
+.sus svg{width:100%;aspect-ratio:1;border-radius:12px}
+.sus b{font-size:17px}
+.sus small{color:var(--mute)}
+.sus q{display:none;font-size:15px;quotes:none;color:var(--ink)}
+.sus.open q{display:block}
+.sus.open{box-shadow:inset 0 0 0 2px var(--coral)}
+.sus .tapnote{font-size:13px;color:var(--coral)}
+.sus.open .tapnote{display:none}
+.evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ev{position:relative;display:flex;flex-direction:column;border:0;border-radius:18px;background:var(--bg2);padding:0;text-align:left;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.ev svg{display:block;width:100%;height:auto;aspect-ratio:16/10;background:#0a2128}
+.ev .evb{padding:12px 14px 16px}
+.ev h4{margin:0 0 4px;font:700 17px Syne}
+.ev small{color:var(--coral);font-weight:700}
+.ev p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.ev .zoom{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:999px;background:var(--card);font-size:13px;font-weight:700;color:var(--ink)}
+.evcard{width:min(100%,760px)}
+.evcard svg{display:block;width:100%;height:auto;border-radius:16px;margin-bottom:14px}
+.evcard h3{font-size:clamp(24px,3.4vw,32px)}
+.ev .cover{position:absolute;inset:0;display:grid;place-items:center;background:repeating-linear-gradient(-45deg,#14414e 0 14px,#123a46 14px 28px);font-weight:700;transition:clip-path .6s cubic-bezier(.2,.8,.2,1);clip-path:inset(0)}
+.ev.seen .cover{clip-path:inset(0 0 100% 0)}
+.accuse{margin-top:32px;display:grid;gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);font-size:15px}
+.chips button[aria-pressed=true]{background:var(--coral);color:#14110f;box-shadow:none;font-weight:700}
+.verdict{min-height:24px;color:var(--mute)}
+.verdict.bad{color:var(--pink)}
+@media(max-width:900px){.suspects{grid-template-columns:repeat(2,minmax(0,1fr))}.evidence{grid-template-columns:repeat(2,minmax(0,1fr))}.brief{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.evidence{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="detective" class="screen" hidden>
+  <div class="wrap">
+    <div class="gbar"><a class="back" href="#home">← Hub</a><h2>The Lagoon Gallery Theft</h2><span class="skill">Deduction</span></div>
+    <div class="brief">
+      <div class="casefile">
+        <span class="stamp">CASE 001</span>
+        <h3>What happened</h3>
+        <p>On a stormy Friday night, the painting <em>Dawn over the Lagoon</em> was cut from its frame in the east wing of a small gallery. The alarm went off at 9:40pm.</p>
+        <p>Read each suspect's statement, examine every piece of evidence, then accuse the one person whose story cannot be true. Name the evidence that proves it.</p>
+      </div>
+      <div class="timeline">
+        <div><b>8:30</b><span>Gallery closes to visitors</span></div>
+        <div><b>8:50</b><span>Heavy rain starts (weather log)</span></div>
+        <div><b>9:00</b><span>Cleaning starts in the lobby</span></div>
+        <div><b>9:40</b><span>Alarm: the painting is gone</span></div>
+        <div><b>9:45</b><span>A collector's appointment was due</span></div>
+      </div>
+    </div>
+
+    <h3 class="det-h">Suspects <small style="font:500 15px 'DM Sans';color:var(--mute)">tap to hear their statement</small></h3>
+    <div class="suspects" id="suspects"></div>
+
+    <h3 class="det-h">Evidence <small id="evCount" style="font:500 15px 'DM Sans';color:var(--mute)">0 of 6 examined</small></h3>
+    <div class="evidence" id="evidence"></div>
+
+    <!-- Full-size evidence viewer -->
+    <div class="modal" id="evBox" hidden role="dialog" aria-modal="true" aria-labelledby="evTitle">
+      <div class="card evcard">
+        <div id="evArt"></div>
+        <small id="evWhere" style="color:var(--coral);font-weight:700"></small>
+        <h3 id="evTitle"></h3>
+        <p class="lead" id="evText" style="margin:8px 0 18px"></p>
+        <button class="btn" id="evClose">Back to the case</button>
+      </div>
+    </div>
+
+    <div class="accuse panel">
+      <h3 style="font-size:22px">Make your accusation</h3>
+      <div><p class="lead" style="margin-bottom:8px">Who is lying?</p><div class="chips" id="pickSus"></div></div>
+      <div><p class="lead" style="margin-bottom:8px">Which evidence proves it?</p><div class="chips" id="pickEv"></div></div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <button class="btn" id="accuseBtn" disabled>Accuse</button>
+        <span class="verdict" id="verdict" role="status"></span>
+      </div>
+    </div>
+    <div style="height:48px"></div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     SCREEN: LOGIC LAB — three puzzles in a row
+     ====================================================================== -->
+<style>
+#logic{--acc:var(--sky)}
+.steps{display:flex;gap:8px;margin-bottom:18px}
+.steps i{flex:1;height:6px;border-radius:6px;background:var(--bg2)}
+.steps i.on{background:var(--sky)}
+.puz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:420px}
+.puz h3{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+.seq{display:flex;flex-wrap:wrap;gap:10px}
+.seq span{display:grid;place-items:center;width:clamp(52px,9vw,76px);aspect-ratio:1;border-radius:16px;background:var(--bg2);font:800 clamp(22px,3vw,30px) Syne;animation:pop .5s cubic-bezier(.2,.8,.2,1) backwards}
+.seq span.q{background:var(--sky);color:#0c2b33}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.ans{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.ans input{width:140px;min-height:48px;border-radius:14px;border:0;background:var(--bg2);color:var(--ink);font:800 22px Syne;padding:0 16px;box-shadow:inset 0 0 0 2px var(--line)}
+.fb{min-height:26px;margin-top:12px;color:var(--mute)}
+.fb.bad{color:var(--pink)}.fb.ok{color:var(--lime)}
+.lights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(100%,360px);margin:0 auto}
+.lights button{aspect-ratio:1;border:0;border-radius:16px;background:#173f4b;box-shadow:inset 0 0 0 2px var(--line);transition:background .2s,box-shadow .2s,transform .1s}
+.lights button.on{background:var(--sky);box-shadow:0 0 24px rgba(92,200,255,.55)}
+.lights button:active{transform:scale(.94)}
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.boxes button{border:0;border-radius:18px;background:var(--bg2);padding:16px 10px;display:grid;gap:10px;justify-items:center;font-weight:700;box-shadow:inset 0 0 0 1px var(--line);transition:transform .2s}
+.boxes button:hover{transform:translateY(-4px)}
+.boxes svg{width:80%}
+@media(max-width:760px){.puz{grid-template-columns:minmax(0,1fr);min-height:0}}
+</style>
+<section id="logic" class="screen" hidden>
+  <div class="wrap">
+    <div class="gbar"><a class="back" href="#home">← Hub</a><h2>Logic Lab</h2><span class="skill">Patterns</span></div>
+    <div class="steps" id="labSteps"><i></i><i></i><i></i></div>
+    <div class="panel" id="labStage"></div>
+    <div style="height:48px"></div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     SCREEN: HIDDEN HUNT — illustrated attic scene drawn in SVG
+     ====================================================================== -->
+<style>
+#hunt{--acc:var(--lime)}
+.huntbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.clock{font:800 26px Syne;color:var(--lime);min-width:90px}
+.finds{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.finds span{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--bg2);font-size:14px;transition:opacity .3s}
+.finds span svg{width:28px;height:28px;border-radius:50%;background:#0c2b33}
+.finds span.got{opacity:.35;text-decoration:line-through}
+.scene{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.scene svg{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+.scene .start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:rgba(8,24,28,.72);text-align:center;padding:20px}
+.scene .start h3{font-size:clamp(26px,4vw,40px)}
+.found-ring{fill:none;stroke:var(--lime);stroke-width:5;animation:ring .7s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ring{from{r:4;opacity:1}to{r:40;opacity:.9}}
+.miss{fill:var(--pink);animation:fade .6s forwards}
+@keyframes fade{to{opacity:0}}
+.hintpulse{fill:none;stroke:var(--lime);stroke-width:3;stroke-dasharray:6 6;animation:hp 1.4s ease-out forwards}
+@keyframes hp{from{r:120;opacity:1}to{r:46;opacity:0}}
+</style>
+<section id="hunt" class="screen" hidden>
+  <div class="wrap">
+    <div class="gbar"><a class="back" href="#home">← Hub</a><h2>The Inventor's Attic</h2><span class="skill">Attention</span></div>
+    <div class="huntbar">
+      <span class="clock" id="huntClock">0:00</span>
+      <div class="finds" id="huntList"></div>
+      <button class="btn ghost" id="hintBtn">Hint (+10s)</button>
+    </div>
+    <div class="scene" id="huntScene">
+      <svg id="attic" viewBox="0 0 1200 750" role="img" aria-label="A cluttered attic with a round window, bookshelf, desk, crates and a sleeping cat"></svg>
+      <div class="start" id="huntStart">
+        <h3>Eight objects are hiding.</h3>
+        <p class="lead">Tap each one when you spot it. Wrong taps add 3 seconds.</p>
+        <button class="btn" id="huntGo">Start the clock</button>
+      </div>
+    </div>
+    <div style="height:48px"></div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     SCREEN: 3D ESCAPE ROOM — Three.js scene with overlay HUD
+     ====================================================================== -->
+<style>
+#escape{--acc:var(--pink)}
+.esc{position:relative;height:min(72vh,680px);min-height:420px;border-radius:24px;overflow:hidden;background:#05080a;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.esc canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.esc canvas:active{cursor:grabbing}
+.esc .hudl,.esc .hudr{position:absolute;top:14px;display:flex;gap:8px;align-items:center}
+.esc .hudl{left:14px}.esc .hudr{right:14px}
+.pill{padding:8px 14px;border-radius:999px;background:rgba(5,8,10,.7);backdrop-filter:blur(6px);font-weight:700;font-size:14px}
+.inv{display:flex;gap:6px}
+.inv span{width:40px;height:40px;border-radius:12px;background:rgba(5,8,10,.7);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.inv span svg{width:26px;height:26px}
+.journal{position:absolute;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
+.journal span{padding:6px 12px;border-radius:10px;background:rgba(5,8,10,.75);font-size:14px;border-left:4px solid}
+.hoverlabel{position:absolute;pointer-events:none;padding:5px 10px;border-radius:8px;background:rgba(255,158,199,.95);color:#14110f;font-size:13px;font-weight:700;transform:translate(-50%,-160%);opacity:0;transition:opacity .15s}
+.reticle{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(255,255,255,.6);pointer-events:none}
+.msg{position:absolute;left:50%;bottom:16px;transform:translate(-50%,20px);width:min(92%,520px);padding:16px 18px;border-radius:16px;background:rgba(241,233,214,.96);color:#14110f;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s cubic-bezier(.2,.8,.2,1)}
+.msg.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.msg b{display:block;font:800 18px Syne;margin-bottom:4px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:24px;background:rgba(5,8,10,.72)}
+.overlay h3{font-size:clamp(28px,4vw,44px)}
+.keypad{background:#1a1d20;border-radius:22px;padding:18px;width:min(92vw,300px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.keypad .scr{height:58px;border-radius:12px;background:#0d2a22;color:#7dffb5;font:800 34px Syne;letter-spacing:.3em;display:grid;place-items:center;margin-bottom:12px}
+.keypad .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.keypad .keys button{min-height:54px;border:0;border-radius:12px;background:#2c3136;font:800 20px Syne}
+.keypad .keys button:active{background:#3c4247}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.esc-fail{color:var(--mute);padding:40px;text-align:center}
+.esc-help{display:flex;flex-wrap:wrap;gap:18px;color:var(--mute);font-size:15px;margin-top:14px}
+</style>
+<section id="escape" class="screen" hidden>
+  <div class="wrap">
+    <div class="gbar"><a class="back" href="#home">← Hub</a><h2>The Locked Study</h2><span class="skill">Memory and sequencing</span></div>
+    <div class="esc" id="escView">
+      <span class="reticle"></span>
+      <div class="hudl"><span class="pill" id="escTime">0:00</span></div>
+      <div class="hudr"><div class="inv" id="escInv"></div></div>
+      <div class="journal" id="escJournal"></div>
+      <div class="hoverlabel" id="escHover"></div>
+      <div class="msg" id="escMsg" role="status"></div>
+      <div class="overlay" id="escIntro">
+        <h3>You wake up in a locked study.</h3>
+        <p class="lead">Drag to look around. Tap anything that looks interesting. The door needs a 4-digit code.</p>
+        <button class="btn" id="escGo">Look around</button>
+      </div>
+      <div class="overlay" id="escPad" hidden>
+        <div class="keypad" id="padBox">
+          <div class="scr" id="padScr">____</div>
+          <div class="keys" id="padKeys"></div>
+        </div>
+      </div>
+      <!-- Clock setter: only reachable once the second door is open -->
+      <div class="overlay" id="escClock" hidden>
+        <div class="keypad" id="clockBox">
+          <p style="margin:0 0 10px;color:#efe6d2;font-weight:700">The hands are loose. Set them.</p>
+          <div class="clockset">
+            <div><button data-c="h-1" aria-label="Hour back">−</button><b id="cH">3</b><button data-c="h1" aria-label="Hour forward">+</button><small>hour</small></div>
+            <span>:</span>
+            <div><button data-c="m-1" aria-label="Minute back">−</button><b id="cM">15</b><button data-c="m1" aria-label="Minute forward">+</button><small>minute</small></div>
+          </div>
+          <div class="keys" style="grid-template-columns:1fr 1fr;margin-top:12px"><button data-c="close" style="font-size:14px">Leave it</button><button data-c="set" style="font-size:14px">Set the hands</button></div>
+        </div>
+      </div>
+      <style>
+      .clockset{display:flex;align-items:center;justify-content:center;gap:10px;color:#efe6d2}
+      .clockset>span{font:800 34px Syne}
+      #clockBox{width:min(94vw,360px)}
+      .clockset div{display:grid;grid-template-columns:44px 52px 44px;align-items:center;justify-items:center;gap:4px}
+      .clockset b{font:800 34px Syne;color:#7dffb5}
+      .clockset small{grid-column:1/-1;color:#a7c1c0}
+      .clockset button{width:44px;height:44px;border:0;border-radius:12px;background:#2c3136;font:800 22px Syne}
+      </style>
+    </div>
+    <div class="esc-help"><span>Drag or use arrow keys to look</span><span>Tap objects to inspect</span><span>Found digits collect in the bottom-left</span></div>
+    <div style="height:48px"></div>
+  </div>
+</section>
+
+<!-- Shared SVG paints for the comic art (halftone, rain, skies, light beams) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="ht" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#000"/></pattern>
+    <pattern id="rain" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><rect width="1.4" height="10" fill="#cfe3ff" opacity=".55"/></pattern>
+    <linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081526"/><stop offset="1" stop-color="#23476b"/></linearGradient>
+    <linearGradient id="gDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03070d"/><stop offset="1" stop-color="#0d1f30"/></linearGradient>
+    <linearGradient id="gDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a5d"/><stop offset=".6" stop-color="#f6c48a"/><stop offset="1" stop-color="#fbe7c2"/></linearGradient>
+    <linearGradient id="gBeam" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
+    <radialGradient id="gLamp"><stop offset="0" stop-color="#ffd28c" stop-opacity=".75"/><stop offset="1" stop-color="#ffd28c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gXray"><stop offset="0" stop-color="#7fe0ff" stop-opacity=".55"/><stop offset="1" stop-color="#7fe0ff" stop-opacity="0"/></radialGradient>
+  </defs>
+</svg>
+
+<!-- ======================================================================
+     SCREEN: STORY — the comic. Re-readable at any time. Lost pages unlock
+     as the doors open. Every word here may matter.
+     ====================================================================== -->
+<style>
+#story{--acc:var(--coral);background:#081a20}
+.reader{max-width:1000px;margin:0 auto}
+.page{background:#f1e9d6;border-radius:6px;padding:clamp(10px,2vw,18px);box-shadow:0 30px 60px rgba(0,0,0,.5);color:#14110f}
+.page.fwd{animation:flipf .65s cubic-bezier(.2,.8,.2,1)}
+.page.back{animation:flipb .65s cubic-bezier(.2,.8,.2,1)}
+@keyframes flipf{from{transform:perspective(1600px) rotateY(-24deg) translateX(60px);opacity:0}}
+@keyframes flipb{from{transform:perspective(1600px) rotateY(24deg) translateX(-60px);opacity:0}}
+.phead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 2px 10px;border-bottom:3px solid #14110f;margin-bottom:12px}
+.phead h3{font:400 clamp(28px,4.4vw,44px)/1 Bangers,Syne,sans-serif;letter-spacing:.03em}
+.phead span{font:700 15px "Comic Neue",cursive}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pn{margin:0;border:3px solid #14110f;background:#14110f;display:flex;flex-direction:column;overflow:hidden;animation:pin .7s cubic-bezier(.2,.8,.2,1) backwards}
+.pn:nth-child(2){animation-delay:.12s}.pn:nth-child(3){animation-delay:.24s}
+@keyframes pin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.pn.w{grid-column:1/-1}
+.pn svg{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.pn.w svg{aspect-ratio:16/7}
+.pn figcaption{background:#f6efdc;color:#231c15;font:400 17px/1.5 "Comic Neue",cursive;padding:10px 14px;border-top:3px solid #14110f;flex:1}
+.pn figcaption i{font-style:normal;color:#5f3220}
+.rnav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 8px}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{width:36px;height:36px;border:0;border-radius:10px;background:var(--card);font:400 16px Bangers,sans-serif;color:var(--mute)}
+.dots button[aria-current=true]{background:var(--coral);color:#14110f}
+.dots button:disabled{opacity:.45;cursor:not-allowed}
+.storyhint{color:var(--mute);font-size:15px;text-align:center;margin:6px 0 40px}
+@media(max-width:640px){.panels{grid-template-columns:minmax(0,1fr)}.pn svg,.pn.w svg{aspect-ratio:16/10}}
+</style>
+<section id="story" class="screen" hidden>
+  <div class="wrap">
+    <div class="gbar"><a class="back" href="#home">← Hub</a><h2 style="font-family:Bangers,Syne,sans-serif;letter-spacing:.03em;font-weight:400">The Arókò</h2><span class="skill">Read it again</span></div>
+    <div class="reader">
+      <article class="page" id="page" aria-live="polite"></article>
+      <div class="rnav">
+        <button class="btn ghost" id="pgPrev">← Back</button>
+        <div class="dots" id="pgDots"></div>
+        <button class="btn" id="pgNext">Next page →</button>
+      </div>
+      <p class="storyhint">Use the arrow keys or the buttons to turn pages. Pages you have not earned stay sealed.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     SCREEN: QUEST — the three doors
+     ====================================================================== -->
+<style>
+#quest{--acc:var(--lime)}
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,18px)}
+.door{--dc:var(--coral);border:0;background:var(--card);border-radius:22px;padding:clamp(8px,1.6vw,14px);text-align:left;display:grid;gap:6px;color:var(--ink);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.door:hover:not(:disabled){transform:translateY(-4px)}
+.door:disabled{cursor:not-allowed}
+.door svg{width:100%;height:auto;border-radius:14px;background:#071a20}
+.door[aria-current=true]{box-shadow:inset 0 0 0 3px var(--dc)}
+.door b{font:400 clamp(18px,2.6vw,26px)/1 Bangers,Syne,sans-serif;letter-spacing:.03em;color:var(--dc)}
+.door small{color:var(--mute);font-size:14px}
+.gatepanel{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.riddle{font:400 clamp(20px,2.6vw,26px)/1.45 "Comic Neue",cursive;margin:8px 0 0}
+.gin{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.gin input{flex:1;min-width:180px;min-height:48px;border-radius:14px;border:0;background:var(--bg2);color:var(--ink);font:700 18px "DM Sans",sans-serif;padding:0 16px;box-shadow:inset 0 0 0 2px var(--line)}
+.gfb{min-height:26px;margin-top:12px;color:var(--mute)}
+.gfb.bad{color:var(--pink)}.gfb.ok{color:var(--lime)}
+.clues h3{font-size:20px;margin-bottom:10px}
+.clues ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.clues li{padding:10px 12px;border-radius:12px;background:var(--bg2);font-size:15px}
+.clues li b{display:block;color:var(--lime);font-size:13px}
+.strip{font:700 17px/1.6 "Comic Neue",cursive;letter-spacing:.04em;color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:760px){.gatepanel{grid-template-columns:minmax(0,1fr)}.door small{display:none}}
+</style>
+<section id="quest" class="screen" hidden>
+  <div class="wrap">
+    <div class="gbar"><a class="back" href="#home">← Hub</a><h2>The Three Doors</h2><span class="skill">Everything</span></div>
+    <div class="doors" id="doors"></div>
+    <div class="gatepanel">
+      <div class="panel" id="gateBox"></div>
+      <div class="panel clues">
+        <h3>What you are carrying</h3>
+        <ul id="clueList"></ul>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <a class="btn ghost" href="#story" style="text-decoration:none;display:inline-grid;place-items:center">Read her pages</a>
+        </div>
+      </div>
+    </div>
+    <div style="height:48px"></div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     RESULT + LESSON MODAL (shared by every mode)
+     ====================================================================== -->
+<style>
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(5,15,18,.78);backdrop-filter:blur(6px)}
+.modal[hidden]{display:none}
+.card{width:min(100%,560px);max-height:92vh;overflow:auto;background:var(--bg2);border-radius:26px;padding:28px;box-shadow:inset 0 0 0 1px var(--line);animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(30px) scale(.96);opacity:0}}
+.card h3{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.xpgain{font:800 44px Syne;color:var(--lime);margin:8px 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.stats span{padding:6px 12px;border-radius:999px;background:var(--card);font-size:14px}
+.lesson{border-radius:18px;background:var(--card);padding:18px;margin-bottom:18px}
+.lesson small{color:var(--pink);font-weight:700}
+.lesson h4{font:800 20px Syne;margin:4px 0 8px}
+.lesson p{margin:0 0 8px;color:var(--mute)}
+.lesson p:last-child{margin:0}
+.card .row{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<div class="modal" id="result" hidden role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="card">
+    <h3 id="resTitle"></h3>
+    <p class="lead" id="resSub"></p>
+    <div class="xpgain" id="resXP"></div>
+    <div class="stats" id="resStats"></div>
+    <div class="lesson">
+      <small>Brain lesson</small>
+      <h4 id="resSkill"></h4>
+      <p id="resLesson"></p>
+      <p id="resTip"></p>
+    </div>
+    <div class="row">
+      <button class="btn" id="resAgain">Play again</button>
+      <a class="btn ghost" href="#home" id="resHome" style="text-decoration:none;display:inline-grid;place-items:center">Back to hub</a>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js (the 3D engine) is only downloaded when the escape room is opened, so phones load fast. -->
+
+<script>
+/* Load the web fonts without blocking the page (system fonts show until they arrive) */
+(function () {
+  var l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&family=Bangers&family=Comic+Neue:wght@400;700&display=swap';
+  document.head.appendChild(l);
+})();
+
+/* If anything ever breaks, show it on screen instead of a silent blank page */
+window.addEventListener('error', function (e) {
+  if (document.getElementById('crash')) return;
+  var d = document.createElement('div');
+  d.id = 'crash';
+  d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99;padding:14px;border-radius:14px;background:#ff9ec7;color:#14110f;font:14px/1.4 sans-serif';
+  d.textContent = 'Something went wrong: ' + (e.message || 'unknown error') + '. Please screenshot this and send it to the developer.';
+  document.body.appendChild(d);
+});
+</script>
+<script>
+{
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+
+// Short DOM helpers
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+// Seeded random so drawn scenes look the same every visit
+function seeded(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 83 seconds -> "1:23"
+const fmtTime = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+/* =====================================================================
+   2. SAVED PROGRESS — XP, ranks and best results (localStorage, optional)
+   ===================================================================== */
+
+const SAVE_KEY = 'mindforge.v1';
+
+const state = (() => {
+  // quest: which doors are open, when, wrong tries, and the clue strip from the clock
+  const fresh = { xp: 0, best: {}, cleared: {}, seenStory: false, page: 0, quest: { g1: false, g2: false, g3: false, strip: false, tries: {}, at: {} } };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return saved ? Object.assign(fresh, saved) : fresh;
+  } catch (e) {
+    return fresh;
+  }
+})();
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: play on without saving */ }
+}
+
+// Rank ladder: [XP needed, title]
+const RANKS = [[0, 'Rookie'], [200, 'Thinker'], [450, 'Strategist'], [800, 'Mastermind'], [1200, 'Einstein mode']];
+
+function renderHUD() {
+  let i = 0;
+  while (i < RANKS.length - 1 && state.xp >= RANKS[i + 1][0]) i++;
+  const [floor, name] = RANKS[i];
+  const next = RANKS[i + 1];
+  const pct = next ? ((state.xp - floor) / (next[0] - floor)) * 100 : 100;
+  $('#rankName').textContent = name;
+  $('#xpText').textContent = next ? `${state.xp} / ${next[0]} XP` : `${state.xp} XP`;
+  $('#xpFill').style.width = Math.min(100, pct) + '%';
+
+  // Best results on each mode card
+  const b = state.best;
+  const label = {
+    detective: b.detective ? `Solved · ${b.detective} XP` : 'Not solved',
+    logic: b.logic ? `Best · ${b.logic} XP` : 'Not solved',
+    hunt: b.hunt ? `Best · ${fmtTime(b.hunt)}` : 'Not played',
+    escape: b.escape ? `Best · ${fmtTime(b.escape)}` : 'Not escaped'
+  };
+  $$('[data-best]').forEach((el) => (el.textContent = label[el.dataset.best]));
+}
+
+/**
+ * Give XP for a finished level.
+ * First clear pays full XP, replays pay a quarter so the rank can't be farmed.
+ */
+function award(mode, xp) {
+  const replay = !!state.cleared[mode];
+  const gained = replay ? Math.round(xp / 4) : xp;
+  state.cleared[mode] = true;
+  state.xp += gained;
+  save();
+  renderHUD();
+  return { gained, replay };
+}
+
+
+/* =====================================================================
+   3. SOUND — tiny synth beeps with Web Audio (no files needed)
+   ===================================================================== */
+
+let audio = null;
+let muted = false;
+
+function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05) {
+  if (muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    osc.connect(gain).connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + dur);
+  } catch (e) { /* audio not allowed: stay silent */ }
+}
+
+const sfx = {
+  tap: () => beep(520, 0.05, 'triangle', 0.04),
+  ok: () => { beep(660, 0.1); setTimeout(() => beep(880, 0.14), 90); },
+  bad: () => beep(170, 0.2, 'square', 0.03),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'triangle', 0.06), i * 110))
+};
+
+$('#sndBtn').addEventListener('click', () => {
+  muted = !muted;
+  $('#sndWave').style.display = muted ? 'none' : '';
+  $('#sndBtn').setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
+});
+
+
+/* =====================================================================
+   4. RESULT MODAL — score + the "brain lesson" for the skill trained
+   ===================================================================== */
+
+let againHandler = null;
+
+function showResult({ mode, title, sub, xp, stats, skill, lesson, tip, again, againLabel }) {
+  $('#resAgain').textContent = againLabel || 'Play again';
+  const { gained, replay } = award(mode, xp);
+  $('#resTitle').textContent = title;
+  $('#resSub').textContent = sub;
+  $('#resXP').textContent = `+${gained} XP` + (replay ? ' (replay)' : '');
+  $('#resStats').innerHTML = stats.map((s) => `<span>${s}</span>`).join('');
+  $('#resSkill').textContent = skill;
+  $('#resLesson').textContent = lesson;
+  $('#resTip').textContent = 'Try this: ' + tip;
+  againHandler = again;
+  $('#result').hidden = false;
+  sfx.win();
+  $('#resAgain').focus();
+}
+
+function closeResult() { $('#result').hidden = true; }
+
+$('#resAgain').addEventListener('click', () => { closeResult(); againHandler && againHandler(); });
+$('#resHome').addEventListener('click', closeResult);
+
+
+/* =====================================================================
+   5. HOME HERO — living neural network on a canvas
+   Nodes sit inside a brain-like shape; pulses travel along connections.
+   ===================================================================== */
+
+const Neural = (() => {
+  const canvas = $('#neural');
+  const ctx = canvas.getContext('2d');
+  const rnd = seeded(7);
+  const colors = ['#ff6a45', '#5cc8ff', '#c9e45c', '#ff9ec7'];
+  let nodes = [], edges = [], pulses = [], w = 0, h = 0, raf = 0, playing = false;
+  const mouse = { x: -999, y: -999 };
+
+  // Place nodes in two overlapping ellipses = two hemispheres
+  for (let i = 0; i < 90; i++) {
+    const side = i % 2 ? 1 : -1;
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(rnd());
+    nodes.push({
+      bx: 0.5 + side * 0.13 + Math.cos(a) * r * 0.24,
+      by: 0.48 + Math.sin(a) * r * 0.3,
+      ph: rnd() * 6.28,
+      c: colors[Math.floor(rnd() * 4)]
+    });
+  }
+  // Connect near neighbours
+  nodes.forEach((n, i) => {
+    nodes.forEach((m, j) => {
+      if (j > i && Math.hypot(n.bx - m.bx, (n.by - m.by) * 0.8) < 0.11) edges.push([i, j]);
+    });
+  });
+
+  function size() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = r.width; h = r.height;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!playing) draw(0);
+  }
+  new ResizeObserver(size).observe(canvas);
+
+  canvas.parentElement.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+  });
+  canvas.parentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; });
+
+  function pos(n, t) {
+    // Gentle breathing drift + pull toward the pointer
+    let x = n.bx * w + Math.sin(t * 0.0006 + n.ph) * 6;
+    let y = n.by * h + Math.cos(t * 0.0005 + n.ph) * 6;
+    const d = Math.hypot(mouse.x - x, mouse.y - y);
+    if (d < 140) { x += (mouse.x - x) * (1 - d / 140) * 0.12; y += (mouse.y - y) * (1 - d / 140) * 0.12; }
+    return [x, y, d];
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+    const P = nodes.map((n) => pos(n, t));
+
+    // Connections
+    ctx.lineWidth = 1;
+    edges.forEach(([a, b]) => {
+      const near = Math.min(P[a][2], P[b][2]) < 120;
+      ctx.strokeStyle = near ? 'rgba(241,233,214,.45)' : 'rgba(167,193,192,.16)';
+      ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.stroke();
+    });
+
+    // Spawn and move pulses (signals firing between neurons)
+    if (pulses.length < 26 && Math.random() < 0.25) {
+      const e = edges[Math.floor(Math.random() * edges.length)];
+      pulses.push({ e, k: 0, c: nodes[e[0]].c });
+    }
+    pulses = pulses.filter((p) => (p.k += 0.022) < 1);
+    pulses.forEach((p) => {
+      const [a, b] = p.e;
+      const x = P[a][0] + (P[b][0] - P[a][0]) * p.k;
+      const y = P[a][1] + (P[b][1] - P[a][1]) * p.k;
+      ctx.fillStyle = p.c; ctx.shadowColor = p.c; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.28); ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+
+    // Neurons
+    nodes.forEach((n, i) => {
+      const glow = P[i][2] < 120 ? 5 : 3;
+      ctx.fillStyle = n.c;
+      ctx.beginPath(); ctx.arc(P[i][0], P[i][1], glow, 0, 6.28); ctx.fill();
+    });
+  }
+
+  function loop(t) {
+    if (!playing) return;
+    draw(t);
+    raf = requestAnimationFrame(loop);
+  }
+
+  return {
+    play() { if (playing || reduceMotion) return; playing = true; raf = requestAnimationFrame(loop); },
+    pause() { playing = false; cancelAnimationFrame(raf); }
+  };
+})();
+
+
+/* =====================================================================
+   6. DETECTIVE — data, rendering and accusation logic
+   ===================================================================== */
+
+const CASE = {
+  suspects: [
+    { id: 'tobi', name: 'Tobi Bello', role: 'Night guard', bg: '#5cc8ff', skin: '#8a5a3c', hair: '#1b1410', shirt: '#2d4a6e', style: 'short',
+      says: '"I was on the upper floor doing my rounds from 9:00 until the alarm. I never came downstairs."' },
+    { id: 'amaka', name: 'Amaka Eze', role: 'Curator', bg: '#ff9ec7', skin: '#6e4530', hair: '#141010', shirt: '#7a2f3b', style: 'long',
+      says: '"I locked my office and left at 8:30, before the storm started. I went straight home."' },
+    { id: 'dele', name: 'Dele Adeyemi', role: 'Art collector', bg: '#c9e45c', skin: '#9a6a48', hair: '#2a2a2a', shirt: '#3b3b3b', style: 'cap',
+      says: '"I came for my 9:45 appointment. The alarm was already ringing when I got to the door."' },
+    { id: 'zara', name: 'Zara Musa', role: 'Cleaner', bg: '#ff6a45', skin: '#7b4b32', hair: '#2e7d6b', shirt: '#4a5a3c', style: 'wrap',
+      says: '"I mopped the lobby from 9:00. Nobody walked through, or I would have seen footprints."' }
+  ],
+  evidence: [
+    { id: 'umbrella', title: 'Dripping umbrella', where: "Curator's office", text: "A black umbrella stands in the curator's locked office, still dripping onto the tiles." },
+    { id: 'door', title: 'Back door log', where: 'Staff entrance', text: 'The staff back door opened at 9:12pm. It leads straight to the east wing. The log does not record whose card was used.' },
+    { id: 'swipes', title: 'Guard key-card swipes', where: 'Upper floor', text: "Tobi's card was swiped at upper-floor checkpoints at 9:05, 9:20 and 9:35." },
+    { id: 'lobby', title: 'Freshly mopped lobby', where: 'Main lobby', text: 'The lobby floor is still damp and spotless. Not one footprint crosses it.' },
+    { id: 'camera', title: 'Car park camera', where: 'Outside', text: "The collector's car drives into the car park at 9:44pm. He walks straight to the front door." },
+    { id: 'frame', title: 'Cut frame', where: 'East wing', text: 'The canvas was cut neatly from its frame. The thief avoided the motion sensor beside it, which only staff know about.' }
+  ],
+  culprit: 'amaka',
+  proof: 'umbrella'
+};
+
+const Det = { seen: new Set(), pickS: null, pickE: null, wrong: 0 };
+
+// Simple illustrated portrait, drawn as SVG
+function avatar(p) {
+  const hair = {
+    short: `<path d="M30 44C29 20 71 20 70 44C66 32 34 32 30 44Z" fill="${p.hair}"/>`,
+    long: `<path d="M27 48C25 14 75 14 73 48L76 74C68 64 68 42 64 34C56 28 44 28 36 34C32 42 32 64 24 74Z" fill="${p.hair}"/>`,
+    cap: `<rect x="28" y="22" width="44" height="14" rx="6" fill="${p.hair}"/><rect x="50" y="32" width="28" height="5" rx="2" fill="${p.hair}"/>`,
+    wrap: `<path d="M27 44C22 8 78 8 73 44C66 28 34 28 27 44Z" fill="${p.hair}"/><circle cx="50" cy="16" r="9" fill="${p.hair}"/>`
+  }[p.style];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <rect width="100" height="100" fill="${p.bg}"/>
+    <path d="M12 100C16 74 84 74 88 100Z" fill="${p.shirt}"/>
+    <rect x="43" y="60" width="14" height="14" fill="${p.skin}"/>
+    <ellipse cx="50" cy="46" rx="20" ry="23" fill="${p.skin}"/>
+    ${hair}
+    <circle cx="42" cy="47" r="2.6" fill="#141010"/><circle cx="58" cy="47" r="2.6" fill="#141010"/>
+    <path d="M44 58Q50 61 56 58" stroke="#3a2418" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ---------- Evidence photos: every clue is drawn, some of them move ---------- */
+
+// A numbered yellow police marker
+const marker = (x, y, n) => `<path d="M${x - 14} ${y}L${x} ${y - 26}L${x + 14} ${y}Z" fill="#f2c230" stroke="#14110f" stroke-width="2"/><text x="${x}" y="${y - 5}" text-anchor="middle" font-family="Syne,sans-serif" font-weight="800" font-size="13" fill="#14110f">${n}</text>`;
+
+// A small "evidence photo" label in the corner
+const tagLabel = (t) => `<rect x="10" y="10" width="${t.length * 7 + 18}" height="22" rx="4" fill="rgba(20,17,15,.8)"/><text x="19" y="25" font-family="DM Sans,sans-serif" font-weight="700" font-size="11" fill="#f1e9d6">${t}</text>`;
+
+// Falling water drops (SVG animation, loops forever)
+const drop = (x, y, delay) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="4" fill="#9fd0ff"><animate attributeName="cy" values="${y};${y + 30}" dur="1.1s" begin="${delay}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" dur="1.1s" begin="${delay}s" repeatCount="indefinite"/></ellipse>`;
+
+const EVART = {
+  // 1. The curator's office: umbrella still dripping, a puddle spreading on the tiles
+  umbrella: () => `
+    <rect width="400" height="250" fill="#d9cfb8"/>
+    <rect y="172" width="400" height="78" fill="#8f958f"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<path d="M${i * 44} 172L${i * 44 - 30} 250" stroke="#7b817b" stroke-width="2"/>`).join('')}
+    <path d="M0 200H400M0 228H400" stroke="#7b817b" stroke-width="2"/>
+    <rect x="26" y="46" width="118" height="84" fill="url(#gNight)"/><rect x="26" y="46" width="118" height="84" fill="url(#rain)"/>
+    <rect x="26" y="46" width="118" height="84" fill="none" stroke="#5a3b26" stroke-width="7"/><path d="M85 46V130M26 88H144" stroke="#5a3b26" stroke-width="4"/>
+    <rect x="296" y="40" width="82" height="132" fill="#6b4a33" stroke="#14110f" stroke-width="3"/>
+    <rect x="310" y="64" width="54" height="16" fill="#e9dcc0" stroke="#14110f" stroke-width="1.5"/><text x="337" y="75.5" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="700" font-size="8" fill="#14110f">CURATOR</text>
+    <circle cx="364" cy="112" r="4" fill="#d9a93a"/>
+    <ellipse cx="204" cy="214" rx="26" ry="6" fill="#6f8fa0" opacity=".65"><animate attributeName="rx" values="22;38" dur="6s" repeatCount="indefinite"/><animate attributeName="ry" values="5;9" dur="6s" repeatCount="indefinite"/></ellipse>
+    <g transform="rotate(-10 204 206)">
+      <path d="M204 52V40a12 12 0 0 0-24 0" stroke="#3a2418" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M204 52L186 190Q204 200 222 190Z" fill="#14110f"/>
+      <path d="M196 70L190 176M210 72L214 178" stroke="rgba(170,210,255,.55)" stroke-width="2"/>
+      <path d="M204 194V208" stroke="#14110f" stroke-width="3"/>
+    </g>
+    ${drop(207, 208, 0)}${drop(201, 208, 0.45)}${drop(211, 208, 0.8)}
+    <path d="M60 172V146h50v26" fill="#5a3b26"/><circle cx="85" cy="138" r="9" fill="#e8b923"/>
+    ${marker(262, 226, 1)}${tagLabel('PHOTO 10:15 PM · OFFICE LOCKED')}`,
+
+  // 2. Security screen: the 9:12 door opening, card unknown, blinking
+  door: () => `
+    <rect width="400" height="250" fill="#0b1418"/>
+    <rect x="36" y="20" width="328" height="190" rx="14" fill="#1c2226" stroke="#2e353a" stroke-width="3"/>
+    <rect x="50" y="34" width="300" height="160" rx="6" fill="#04140c"/>
+    <rect x="186" y="210" width="28" height="22" fill="#1c2226"/><rect x="150" y="230" width="100" height="8" rx="3" fill="#1c2226"/>
+    <g font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#59ff9c">
+      <text x="62" y="56" font-weight="700">STAFF ENTRANCE · ACCESS LOG</text>
+      <text x="62" y="82">20:31:44  CLOSE  CARD 0417</text>
+      <text x="62" y="102">20:58:02  ----   NO EVENT</text>
+      <rect x="56" y="110" width="288" height="20" fill="#ff4d4d" opacity=".25"><animate attributeName="opacity" values=".1;.45;.1" dur="1.2s" repeatCount="indefinite"/></rect>
+      <text x="62" y="124" fill="#ffd0d0">21:12:07  OPEN   CARD ????</text>
+      <text x="62" y="144">21:12:39  CLOSE  CARD ????</text>
+      <text x="62" y="164">21:40:00  ALARM  EAST WING</text>
+      <rect x="62" y="174" width="9" height="13"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect>
+    </g>
+    <path d="M50 34h300v160H50z" fill="url(#ht)" opacity=".08"/>`,
+
+  // 3. Upper-floor checkpoint reader and the guard's printed swipe slip
+  swipes: () => `
+    <rect width="400" height="250" fill="#1b2f45"/>
+    <path d="M0 250L120 120H280L400 250Z" fill="#24405c"/><rect x="120" y="40" width="160" height="80" fill="#152536"/>
+    ${[150, 200, 250].map((x) => `<rect x="${x - 8}" y="22" width="16" height="6" fill="#fff3c4"/>`).join('')}
+    <rect x="40" y="70" width="70" height="100" rx="10" fill="#2c3136" stroke="#14110f" stroke-width="3"/>
+    <rect x="52" y="84" width="46" height="30" rx="4" fill="#0d2a22"/><text x="75" y="104" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#7dffb5">OK</text>
+    <circle cx="75" cy="140" r="8" fill="#2fbf71"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>
+    <g transform="rotate(4 290 140)">
+      <rect x="210" y="56" width="160" height="170" fill="#f6f1e4" stroke="#14110f" stroke-width="2"/>
+      <path d="M210 226l10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8 10-8" fill="#f6f1e4" stroke="#14110f" stroke-width="2"/>
+      <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#14110f">
+        <text x="222" y="78" font-weight="700">CHECKPOINT · FLOOR 2</text>
+        <path d="M222 86H358" stroke="#14110f" stroke-dasharray="3 3"/>
+        <text x="222" y="108">21:05  T.BELLO  OK</text>
+        <text x="222" y="130">21:20  T.BELLO  OK</text>
+        <text x="222" y="152">21:35  T.BELLO  OK</text>
+        <path d="M222 164H358" stroke="#14110f" stroke-dasharray="3 3"/>
+        <text x="222" y="186">NO DOWNSTAIRS</text><text x="222" y="204">SWIPES LOGGED</text>
+      </g>
+    </g>
+    ${marker(150, 232, 3)}`,
+
+  // 4. The lobby: shining wet floor, warning sign, mop bucket, no footprints
+  lobby: () => `
+    <rect width="400" height="250" fill="#e3ddd0"/>
+    ${[40, 360].map((x) => `<rect x="${x - 16}" y="0" width="32" height="130" fill="#cfc6b3"/>`).join('')}
+    <rect x="150" y="30" width="100" height="100" fill="#6b4a33"/><rect x="160" y="40" width="80" height="90" fill="#2b2f33"/>
+    <rect y="130" width="400" height="120" fill="#bccbcf"/>
+    <path d="M150 130L120 250M250 130L280 250" stroke="#aebdc1" stroke-width="2"/>
+    <rect x="160" y="132" width="80" height="60" fill="#2b2f33" opacity=".18"/>
+    <ellipse cx="200" cy="170" rx="140" ry="20" fill="#fff" opacity=".35"><animate attributeName="opacity" values=".15;.45;.15" dur="3s" repeatCount="indefinite"/></ellipse>
+    <ellipse cx="110" cy="210" rx="60" ry="8" fill="#fff" opacity=".3"><animate attributeName="cx" values="100;130;100" dur="5s" repeatCount="indefinite"/></ellipse>
+    <g transform="translate(300 150)"><path d="M0 70L20 0L40 70Z" fill="#f2c230" stroke="#14110f" stroke-width="3"/><circle cx="20" cy="26" r="4" fill="#14110f"/><path d="M20 30l-6 14M20 34l8 6M14 44l-6 10M14 44l10 6" stroke="#14110f" stroke-width="3" stroke-linecap="round"/></g>
+    <text x="320" y="238" text-anchor="middle" font-family="Syne,sans-serif" font-weight="800" font-size="11" fill="#14110f">WET FLOOR</text>
+    <path d="M60 178h50l-6 44H66Z" fill="#2f6fd0" stroke="#14110f" stroke-width="3"/><path d="M96 178L130 90" stroke="#8a6a2c" stroke-width="5"/>
+    ${marker(196, 238, 4)}${tagLabel('LOBBY · NO FOOTPRINTS FOUND')}`,
+
+  // 5. Car park CCTV: grainy green footage, timestamp, blinking REC
+  camera: () => `
+    <rect width="400" height="250" fill="#18211b"/>
+    <path d="M0 160H400" stroke="#2e3b31" stroke-width="3"/>
+    ${[40, 120, 200, 280, 360].map((x) => `<path d="M${x} 160L${x - 40} 250" stroke="#e3e8c8" stroke-width="3" opacity=".4"/>`).join('')}
+    <rect x="300" y="40" width="90" height="120" fill="#24302a"/><rect x="330" y="96" width="34" height="64" fill="#6b7a5a"/>
+    <g><animateTransform attributeName="transform" type="translate" values="-30 0;0 0;0 0" dur="6s" repeatCount="indefinite"/>
+      <path d="M90 196h130l-16-32H120Z" fill="#0e1410"/><rect x="80" y="192" width="150" height="26" rx="8" fill="#0e1410"/>
+      <circle cx="110" cy="220" r="12" fill="#050705"/><circle cx="200" cy="220" r="12" fill="#050705"/>
+      <path d="M230 198L320 176V226Z" fill="#e3e8c8" opacity=".25"/>
+    </g>
+    <g><path d="M262 154h10l4 44h-18Z" fill="#0e1410"/><circle cx="267" cy="148" r="7" fill="#0e1410"/></g>
+    <rect width="400" height="250" fill="url(#ht)" opacity=".22"/>
+    ${Array.from({ length: 25 }, (_, i) => `<rect y="${i * 10}" width="400" height="2" fill="#000" opacity=".25"/>`).join('')}
+    <rect width="400" height="250" fill="#59ff9c" opacity=".07"/>
+    <text x="14" y="26" font-family="ui-monospace,monospace" font-size="13" fill="#e3e8c8">CAM 02 · CAR PARK</text>
+    <text x="386" y="238" text-anchor="end" font-family="ui-monospace,monospace" font-size="13" fill="#e3e8c8">FRI 21:44:13</text>
+    <circle cx="352" cy="22" r="6" fill="#ff4d4d"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></circle>
+    <text x="364" y="27" font-family="ui-monospace,monospace" font-size="12" fill="#ff4d4d">REC</text>`,
+
+  // 6. East wing: empty frame with cut canvas edges, motion sensor watching
+  frame: () => `
+    <rect width="400" height="250" fill="#e9dcc0"/><rect y="206" width="400" height="44" fill="#c9b58f"/>
+    <path d="M200 0L130 200H270Z" fill="#fff6dc" opacity=".5"/>
+    <rect x="122" y="44" width="156" height="110" fill="#f3ead6" stroke="#8a6a2c" stroke-width="14"/>
+    <path d="M130 52l14 8-6 14 12 10-8 16 10 14-12 14 8 14-18 0M270 52l-12 10 8 12-14 12 10 16-10 12 12 14-6 18" stroke="#c8a774" stroke-width="3" fill="#e6cfa0"/>
+    <rect x="114" y="168" width="172" height="18" fill="#fff" stroke="#14110f" stroke-width="2"/><text x="200" y="180.5" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="700" font-size="8.5" fill="#14110f">DAWN OVER THE LAGOON · I. DARAMOLA</text>
+    <rect x="34" y="40" width="34" height="22" rx="5" fill="#f6f1e4" stroke="#14110f" stroke-width="2"/>
+    <circle cx="51" cy="51" r="4" fill="#ff4d4d"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle>
+    <path d="M51 62L20 200M51 62L110 200" stroke="#ff4d4d" stroke-width="1.5" stroke-dasharray="5 5" opacity=".6"/>
+    <text x="64" y="214" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="700" font-size="9" fill="#8a3d1f">SENSOR ZONE</text>
+    ${marker(300, 236, 6)}${tagLabel('EAST WING · CUT, NOT TORN')}`
+};
+
+function openEvidence(id) {
+  const e = CASE.evidence.find((x) => x.id === id);
+  $('#evArt').innerHTML = `<svg viewBox="0 0 400 250" role="img" aria-label="${e.title}">${EVART[id]()}</svg>`;
+  $('#evWhere').textContent = e.where;
+  $('#evTitle').textContent = e.title;
+  $('#evText').textContent = e.text;
+  $('#evBox').hidden = false;
+  $('#evClose').focus();
+}
+
+$('#evClose').addEventListener('click', () => { $('#evBox').hidden = true; });
+$('#evBox').addEventListener('click', (e) => { if (e.target.id === 'evBox') $('#evBox').hidden = true; });
+
+function detRender() {
+  $('#suspects').innerHTML = CASE.suspects.map((s) => `
+    <button class="sus" data-sus="${s.id}" aria-expanded="false">
+      ${avatar(s)}
+      <b>${s.name}</b><small>${s.role}</small>
+      <span class="tapnote">Tap to question</span>
+      <q>${s.says}</q>
+    </button>`).join('');
+
+  $('#evidence').innerHTML = CASE.evidence.map((e) => `
+    <button class="ev" data-ev="${e.id}">
+      <svg viewBox="0 0 400 250" aria-hidden="true">${EVART[e.id]()}</svg>
+      <div class="evb"><small>${e.where}</small><h4>${e.title}</h4><p>${e.text}</p><span class="zoom">Tap to see it bigger</span></div>
+      <span class="cover">Tap to examine</span>
+    </button>`).join('');
+
+  $('#pickSus').innerHTML = CASE.suspects.map((s) => `<button data-ps="${s.id}" aria-pressed="false">${s.name}</button>`).join('');
+  detChips();
+}
+
+// Only examined evidence can be used in the accusation
+function detChips() {
+  const seen = CASE.evidence.filter((e) => Det.seen.has(e.id));
+  $('#pickEv').innerHTML = seen.length
+    ? seen.map((e) => `<button data-pe="${e.id}" aria-pressed="${Det.pickE === e.id}">${e.title}</button>`).join('')
+    : '<span class="lead">Examine evidence above to use it here.</span>';
+  $('#evCount').textContent = `${Det.seen.size} of ${CASE.evidence.length} examined`;
+  $('#accuseBtn').disabled = !(Det.pickS && Det.pickE);
+}
+
+function detReset() {
+  Det.seen.clear(); Det.pickS = Det.pickE = null; Det.wrong = 0;
+  $('#verdict').textContent = ''; $('#verdict').className = 'verdict';
+  detRender();
+}
+
+$('#detective').addEventListener('click', (e) => {
+  const sus = e.target.closest('[data-sus]');
+  const ev = e.target.closest('[data-ev]');
+  const ps = e.target.closest('[data-ps]');
+  const pe = e.target.closest('[data-pe]');
+
+  if (sus) {
+    sus.classList.toggle('open');
+    sus.setAttribute('aria-expanded', sus.classList.contains('open'));
+    sfx.tap();
+  }
+  if (ev) {
+    if (!ev.classList.contains('seen')) {
+      ev.classList.add('seen');
+      Det.seen.add(ev.dataset.ev);
+      detChips();
+    }
+    sfx.tap();
+    openEvidence(ev.dataset.ev);
+  }
+  if (ps) {
+    Det.pickS = ps.dataset.ps;
+    $$('[data-ps]').forEach((b) => b.setAttribute('aria-pressed', b === ps));
+    detChips();
+  }
+  if (pe) {
+    Det.pickE = pe.dataset.pe;
+    detChips();
+  }
+});
+
+$('#accuseBtn').addEventListener('click', () => {
+  const v = $('#verdict');
+  if (Det.pickS === CASE.culprit && Det.pickE === CASE.proof) {
+    sfx.ok();
+    const xp = Math.max(50, 160 - Det.wrong * 40);
+    state.best.detective = Math.max(state.best.detective || 0, xp);
+    showResult({
+      mode: 'detective',
+      title: 'Case closed.',
+      sub: 'Amaka said she left at 8:30, before the rain. The storm only started at 8:50, yet her umbrella was dripping inside her locked office. She came back through the staff door at 9:12, knew where the sensor was, and cut the painting out.',
+      xp,
+      stats: [`Wrong accusations: ${Det.wrong}`, `Evidence examined: ${Det.seen.size}/6`],
+      skill: 'Deductive reasoning',
+      lesson: "You didn't need to see the theft. You tested each statement against hard facts and found the one that could not be true. Detectives, scientists and programmers chasing a bug all work like this: one clear contradiction is worth more than a pile of maybes.",
+      tip: 'next time you hear a big claim, ask "what fact would make this impossible?" and then go and check that fact.',
+      again: () => { detReset(); scrollTo(0, 0); }
+    });
+  } else {
+    Det.wrong++;
+    sfx.bad();
+    v.className = 'verdict bad';
+    v.textContent = Det.pickS === CASE.culprit
+      ? 'Right person, but that evidence does not break her story. Which fact makes her statement impossible?'
+      : "That evidence doesn't break this person's story. Look for a statement the evidence makes impossible.";
+  }
+});
+
+
+/* =====================================================================
+   7. LOGIC LAB — sequence, lights-out grid, labelled-boxes riddle
+   ===================================================================== */
+
+const Lab = { step: 0, penalty: 0, tries: 0, lo: null };
+
+function labSteps() {
+  $$('#labSteps i').forEach((el, i) => el.classList.toggle('on', i <= Lab.step));
+}
+
+function labStart() {
+  Lab.step = 0; Lab.penalty = 0; Lab.tries = 0;
+  labSequence();
+}
+
+// ---- Puzzle 1: number sequence --------------------------------------
+function labSequence() {
+  labSteps();
+  $('#labStage').innerHTML = `
+    <div class="puz">
+      <div>
+        <h3>What comes next?</h3>
+        <p class="lead">Look at how the numbers grow, not at the numbers themselves.</p>
+        <div class="ans">
+          <input id="seqIn" type="text" inputmode="numeric" autocomplete="off" aria-label="Your answer">
+          <button class="btn" id="seqBtn">Check</button>
+        </div>
+        <div class="fb" id="seqFb" role="status"></div>
+      </div>
+      <div class="seq">${[2, 6, 12, 20, 30].map((n, i) => `<span style="animation-delay:${i * 80}ms">${n}</span>`).join('')}<span class="q" style="animation-delay:400ms">?</span></div>
+    </div>`;
+  const check = () => {
+    const fb = $('#seqFb');
+    if ($('#seqIn').value.trim() === '42') {
+      sfx.ok(); fb.className = 'fb ok'; fb.textContent = 'Yes, 42. The gaps grow 4, 6, 8, 10, 12.';
+      setTimeout(() => { Lab.step = 1; labLights(); }, 1100);
+    } else {
+      sfx.bad(); Lab.tries++; Lab.penalty += 15; fb.className = 'fb bad';
+      fb.textContent = Lab.tries >= 2 ? 'Hint: 2 = 1×2, 6 = 2×3, 12 = 3×4…' : 'Not quite. Write down the difference between each pair.';
+    }
+  };
+  $('#seqBtn').addEventListener('click', check);
+  $('#seqIn').addEventListener('keydown', (e) => e.key === 'Enter' && check());
+}
+
+// ---- Puzzle 2: Lights Out (4×4). Generated from a solved board so it is always solvable.
+function loToggle(g, i) {
+  const r = Math.floor(i / 4), c = i % 4;
+  [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+    const rr = r + dr, cc = c + dc;
+    if (rr >= 0 && rr < 4 && cc >= 0 && cc < 4) g[rr * 4 + cc] ^= 1;
+  });
+}
+
+function loNew() {
+  let g;
+  do {
+    g = Array(16).fill(0);
+    const presses = new Set();
+    while (presses.size < 5) presses.add(Math.floor(Math.random() * 16));
+    presses.forEach((i) => loToggle(g, i));
+  } while (g.every((v) => !v)); // some press sets cancel out; try again
+  Lab.lo = { grid: g, start: [...g], moves: 0 };
+}
+
+function labLights() {
+  labSteps();
+  loNew();
+  $('#labStage').innerHTML = `
+    <div class="puz">
+      <div>
+        <h3>Switch every light off.</h3>
+        <p class="lead">Tapping a tile flips it and its four neighbours. It can be done in 5 moves or fewer.</p>
+        <div class="fb" id="loFb" role="status">Moves: 0</div>
+        <div class="ans"><button class="btn ghost" id="loReset">Restart board</button><button class="btn ghost" id="loNew">New board</button></div>
+      </div>
+      <div class="lights" id="lights"></div>
+    </div>`;
+  const draw = () => {
+    $('#lights').innerHTML = Lab.lo.grid.map((v, i) =>
+      `<button data-i="${i}" class="${v ? 'on' : ''}" aria-label="Tile ${i + 1}, ${v ? 'on' : 'off'}"></button>`).join('');
+    $('#loFb').textContent = `Moves: ${Lab.lo.moves}`;
+  };
+  draw();
+  $('#lights').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-i]');
+    if (!b) return;
+    loToggle(Lab.lo.grid, +b.dataset.i);
+    Lab.lo.moves++;
+    sfx.tap();
+    draw();
+    if (Lab.lo.grid.every((v) => !v)) {
+      sfx.ok();
+      if (Lab.lo.moves > 5) Lab.penalty += Math.min(40, (Lab.lo.moves - 5) * 4);
+      $('#loFb').className = 'fb ok';
+      $('#loFb').textContent = `Dark! Solved in ${Lab.lo.moves} moves.`;
+      setTimeout(() => { Lab.step = 2; labBoxes(); }, 1100);
+    }
+  });
+  $('#loReset').addEventListener('click', () => { Lab.lo.grid = [...Lab.lo.start]; Lab.lo.moves = 0; draw(); });
+  $('#loNew').addEventListener('click', () => { loNew(); draw(); });
+}
+
+// ---- Puzzle 3: three wrongly labelled boxes -------------------------
+function labBoxes() {
+  labSteps();
+  const box = (label, color) => `<svg viewBox="0 0 100 80" aria-hidden="true">
+      <path d="M10 26h80v50H10z" fill="#8a6a44"/><path d="M6 14h88v14H6z" fill="#a07c52"/>
+      <rect x="26" y="40" width="48" height="20" rx="3" fill="#e9dcc0"/>
+      <text x="50" y="54.5" text-anchor="middle" font-size="10" font-weight="700" fill="${color}">${label}</text></svg>`;
+  $('#labStage').innerHTML = `
+    <div class="puz">
+      <div>
+        <h3>Every label is wrong.</h3>
+        <p class="lead">One box holds only apples, one only oranges, one a mix. All three labels are wrong. You may take out one fruit, without looking inside, from one box. Which box should you pick from so that you can correct every label?</p>
+        <div class="fb" id="bxFb" role="status"></div>
+      </div>
+      <div class="boxes">
+        <button data-b="apples">${box('APPLES', '#b3261e')}Apples</button>
+        <button data-b="oranges">${box('ORANGES', '#c46a12')}Oranges</button>
+        <button data-b="mixed">${box('MIXED', '#2f5d3a')}Mixed</button>
+      </div>
+    </div>`;
+  $('.boxes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-b]');
+    if (!b) return;
+    const fb = $('#bxFb');
+    if (b.dataset.b === 'mixed') {
+      sfx.ok();
+      fb.className = 'fb ok';
+      fb.textContent = 'Correct. The "Mixed" box cannot be mixed, so one fruit tells you exactly what it holds. The other two labels then fall into place.';
+      setTimeout(labFinish, 1800);
+    } else {
+      sfx.bad(); Lab.penalty += 20; fb.className = 'fb bad';
+      fb.textContent = 'From that box, an apple or an orange could still mean two things. Which box can only hold one kind of fruit?';
+    }
+  });
+}
+
+function labFinish() {
+  const xp = Math.max(60, 190 - Lab.penalty);
+  state.best.logic = Math.max(state.best.logic || 0, xp);
+  showResult({
+    mode: 'logic',
+    title: 'Lab complete.',
+    sub: 'Three puzzles, three different ways of thinking.',
+    xp,
+    stats: [`Points lost to mistakes: ${Lab.penalty}`, `Lights Out moves: ${Lab.lo ? Lab.lo.moves : '-'}`],
+    skill: 'Pattern recognition and systematic thinking',
+    lesson: 'The sequence gave way once you looked at the gaps instead of the numbers. Lights Out rewards thinking about what each move changes before you make it. The boxes riddle shows that a label you know is wrong is still useful information.',
+    tip: 'when a problem looks random, write the differences, the ratios or the positions in a row and test your rule on the first few items.',
+    again: labStart
+  });
+}
+
+
+/* =====================================================================
+   8. HIDDEN HUNT — attic scene drawn in SVG + hit testing
+   ===================================================================== */
+
+// Each hidden object: where it sits, how it's drawn (around 0,0) and its colour
+const HIDDEN = [
+  { id: 'key', L: 'E', name: 'Brass key', x: 262, y: 290, rot: -18, s: 0.8, c: '#a98552',
+    d: (c) => `<circle cx="-14" r="9" fill="none" stroke="${c}" stroke-width="5"/><rect x="-5" y="-2.5" width="30" height="5" fill="${c}"/><rect x="16" y="2" width="4" height="8" fill="${c}"/><rect x="22" y="2" width="3" height="6" fill="${c}"/>` },
+  { id: 'lens', L: 'T', name: 'Magnifier', x: 1046, y: 412, rot: 28, s: 0.85, c: '#7f6b4e',
+    d: (c) => `<circle cx="-5" cy="-5" r="13" fill="rgba(200,220,230,.2)" stroke="${c}" stroke-width="5"/><line x1="5" y1="5" x2="22" y2="22" stroke="${c}" stroke-width="7" stroke-linecap="round"/>` },
+  { id: 'feather', L: 'W', name: 'Feather', x: 476, y: 664, rot: 30, s: 0.9, c: '#c69a5c',
+    d: (c) => `<path d="M-24 18C-10-4 6-20 24-22C18-6 4 10-24 18Z" fill="${c}"/><path d="M-28 22L20-18" stroke="rgba(0,0,0,.3)" stroke-width="2"/>` },
+  { id: 'watch', L: 'A', name: 'Pocket watch', x: 1012, y: 214, rot: 0, s: 0.75, c: '#8a7a5a',
+    d: (c) => `<rect x="-3" y="-23" width="6" height="7" fill="${c}"/><circle r="16" fill="${c}"/><circle r="11" fill="#cfc6ad"/><line y2="-8" stroke="#2a2a2a" stroke-width="2"/><line x2="6" y2="2" stroke="#2a2a2a" stroke-width="2"/>` },
+  { id: 'bulb', L: 'I', name: 'Light bulb', x: 300, y: 438, rot: 12, s: 0.75, c: '#b5bfa8',
+    d: (c) => `<circle cy="-6" r="13" fill="${c}" opacity=".9"/><rect x="-7" y="5" width="14" height="10" fill="#7d7a70"/><rect x="-5" y="15" width="10" height="4" fill="#5a574f"/>` },
+  { id: 'plane', L: 'R', name: 'Paper plane', x: 168, y: 534, rot: -8, s: 0.9, c: '#cbbf9f',
+    d: (c) => `<path d="M-24 4L24-12-2 16-6 6Z" fill="${c}"/><path d="M-6 6L24-12" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>` },
+  { id: 'die', L: 'N', name: 'Dice', x: 846, y: 704, rot: 18, s: 0.7, c: '#cdbf9f',
+    d: (c) => `<rect x="-12" y="-12" width="24" height="24" rx="5" fill="${c}"/><circle cx="-6" cy="-6" r="2.4" fill="#3a3028"/><circle r="2.4" fill="#3a3028"/><circle cx="6" cy="6" r="2.4" fill="#3a3028"/>` },
+  { id: 'ring', L: 'O', name: 'Ring', x: 694, y: 280, rot: 0, s: 0.75, c: '#b89a55',
+    d: (c) => `<circle cy="4" r="10" fill="none" stroke="${c}" stroke-width="4"/><path d="M-5-8L0-14 5-8Z" fill="#9fd8e8"/>` }
+];
+
+const Hunt = { found: new Set(), t0: 0, penalty: 0, timer: 0, running: false };
+
+function drawAttic() {
+  const rnd = seeded(42);
+  const parts = [];
+  const add = (s) => parts.push(s);
+
+  // Wall, slanted roof and beams
+  add(`<defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#244f73"/><stop offset="1" stop-color="#0d2233"/></linearGradient>
+    <radialGradient id="lampglow" cx=".5" cy="0" r="1"><stop offset="0" stop-color="rgba(255,214,140,.35)"/><stop offset="1" stop-color="rgba(255,214,140,0)"/></radialGradient>
+    <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,.55)"/></radialGradient>
+  </defs>`);
+  add(`<rect width="1200" height="750" fill="#2a3d3f"/>`);
+  for (let x = 0; x < 1200; x += 56) add(`<rect x="${x}" y="0" width="2" height="560" fill="#24363a"/>`);
+  add(`<path d="M0 0H400L0 280Z" fill="#192a2c"/><path d="M1200 0H800L1200 280Z" fill="#192a2c"/>`);
+  add(`<path d="M0 280L400 0" stroke="#3b2a1f" stroke-width="22"/><path d="M1200 280L800 0" stroke="#3b2a1f" stroke-width="22"/>`);
+  add(`<rect x="0" y="0" width="1200" height="20" fill="#3b2a1f"/>`);
+
+  // Round window with moon and stars
+  add(`<path d="M600 170m-150 0a150 160 0 0 1 300 0" fill="rgba(180,210,255,.05)"/>`);
+  add(`<circle cx="600" cy="170" r="110" fill="url(#sky)"/>`);
+  for (let i = 0; i < 26; i++) {
+    const a = rnd() * 6.28, r = rnd() * 95;
+    add(`<circle cx="${600 + Math.cos(a) * r}" cy="${170 + Math.sin(a) * r}" r="${rnd() * 1.6 + 0.5}" fill="#f4ecd0" opacity="${0.4 + rnd() * 0.6}"/>`);
+  }
+  add(`<circle cx="640" cy="138" r="28" fill="#f4ecd0"/><circle cx="652" cy="132" r="6" fill="#ddd2b0"/>`);
+  add(`<path d="M600 60V280M490 170H710" stroke="#4a3526" stroke-width="10"/><circle cx="600" cy="170" r="110" fill="none" stroke="#4a3526" stroke-width="18"/>`);
+  add(`<rect x="470" y="282" width="260" height="18" rx="3" fill="#4a3526"/>`);
+  // Moonbeam
+  add(`<path d="M520 280L760 280L900 560L380 560Z" fill="rgba(200,225,255,.05)"/>`);
+
+  // Gears on the wall (the pocket watch hides here)
+  [[905, 200, 34, '#7d6e52'], [965, 255, 24, '#8a7a5a'], [860, 268, 18, '#6e6048'], [1060, 170, 28, '#7d6e52'], [1100, 240, 18, '#8a7a5a']].forEach(([x, y, r, c]) => {
+    add(`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${r * 0.35}" stroke-dasharray="${r * 0.3} ${r * 0.22}"/><circle cx="${x}" cy="${y}" r="${r * 0.62}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * 0.2}" fill="#2a3d3f"/>`);
+  });
+
+  // Small framed map on the wall
+  add(`<rect x="770" y="330" width="120" height="80" fill="#4a3526"/><rect x="778" y="338" width="104" height="64" fill="#cbbf9f"/><path d="M790 380C810 350 830 390 850 360S880 370 878 350" stroke="#8a6a44" stroke-width="3" fill="none"/>`);
+
+  // Floor boards
+  add(`<rect x="0" y="560" width="1200" height="190" fill="#3b2a1f"/>`);
+  for (let y = 580; y < 750; y += 28) add(`<rect x="0" y="${y}" width="1200" height="2" fill="#2e2118"/>`);
+  for (let i = 0; i < 24; i++) add(`<rect x="${rnd() * 1180}" y="${562 + Math.floor(rnd() * 6) * 28}" width="2" height="26" fill="#2e2118"/>`);
+
+  // Rug (the feather blends into its pattern)
+  add(`<ellipse cx="600" cy="660" rx="310" ry="74" fill="#6b3a2e"/><ellipse cx="600" cy="660" rx="270" ry="58" fill="none" stroke="#c69a5c" stroke-width="5" stroke-dasharray="18 10"/><ellipse cx="600" cy="660" rx="200" ry="40" fill="none" stroke="#8a4a38" stroke-width="10"/>`);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * 6.28;
+    add(`<path d="M${600 + Math.cos(a) * 235} ${660 + Math.sin(a) * 50}l8-8 8 8-8 8z" fill="#c69a5c"/>`);
+  }
+
+  // Bookshelf (left) — books are random but seeded
+  add(`<rect x="60" y="226" width="300" height="334" fill="#4a3526"/><rect x="72" y="236" width="276" height="314" fill="#2d211a"/>`);
+  const bookCols = ['#5b3a29', '#7a5c3e', '#3c4a5a', '#6b2f2f', '#4a3f5c', '#8a7a5a', '#2f4a40', '#a98552'];
+  [300, 380, 460, 540].forEach((shelfY, row) => {
+    add(`<rect x="66" y="${shelfY}" width="288" height="10" fill="#5a4230"/>`);
+    let x = 76;
+    while (x < 340) {
+      const bw = 12 + rnd() * 14, bh = 46 + rnd() * 22;
+      if (row === 1 && x > 240 && x < 330) { // gap with jars on the third shelf? keep jars on row 2
+        x += bw + 2; continue;
+      }
+      if (row === 2 && x > 250) { // jars section
+        break;
+      }
+      add(`<rect x="${x}" y="${shelfY - bh}" width="${bw}" height="${bh}" fill="${bookCols[Math.floor(rnd() * bookCols.length)]}"/><rect x="${x + 2}" y="${shelfY - bh + 8}" width="${bw - 4}" height="3" fill="rgba(255,255,255,.12)"/>`);
+      x += bw + 2;
+    }
+  });
+  // Jars on shelf 3 (light bulb hides among them)
+  [[270, 460, 22, 46], [322, 460, 18, 38], [346, 460, 12, 30]].forEach(([x, y, w, h]) => {
+    add(`<rect x="${x - w}" y="${y - h}" width="${w * 2}" height="${h}" rx="7" fill="rgba(170,200,190,.25)" stroke="#8aa39a" stroke-width="2"/><rect x="${x - w * 0.8}" y="${y - h - 6}" width="${w * 1.6}" height="7" fill="#6b4a33"/>`);
+  });
+  // Lying books on shelf 2 gap
+  add(`<rect x="250" y="368" width="80" height="12" fill="#6b2f2f"/><rect x="256" y="356" width="70" height="12" fill="#3c4a5a"/>`);
+
+  // Old trunk (back centre)
+  add(`<rect x="500" y="470" width="180" height="92" rx="8" fill="#5a3b26"/><rect x="500" y="470" width="180" height="26" rx="8" fill="#6e4a30"/><rect x="584" y="490" width="14" height="18" fill="#a98552"/><rect x="520" y="470" width="8" height="92" fill="#3b2a1f"/><rect x="652" y="470" width="8" height="92" fill="#3b2a1f"/>`);
+
+  // Crates (front left) — paper plane sits on top
+  add(`<rect x="90" y="545" width="170" height="120" fill="#6a4a30"/><rect x="90" y="545" width="170" height="10" fill="#7d5a3b"/>`);
+  for (let i = 0; i < 4; i++) add(`<rect x="90" y="${565 + i * 26}" width="170" height="4" fill="#4e3622"/>`);
+  add(`<rect x="40" y="620" width="110" height="100" fill="#5a3e28"/><path d="M40 620L150 720M150 620L40 720" stroke="#4e3622" stroke-width="6"/>`);
+  add(`<rect x="120" y="520" width="60" height="16" fill="#d9ceb4" transform="rotate(-4 150 528)"/>`);
+
+  // Desk (right) with lamp and papers
+  add(`<rect x="790" y="430" width="340" height="20" fill="#5a3e28"/><rect x="805" y="450" width="18" height="140" fill="#4e3622"/><rect x="1095" y="450" width="18" height="140" fill="#4e3622"/><rect x="960" y="452" width="130" height="64" fill="#4e3622"/><rect x="1015" y="478" width="20" height="6" rx="3" fill="#a98552"/>`);
+  add(`<path d="M900 430L900 330L950 300" stroke="#6e6048" stroke-width="7" fill="none"/><path d="M930 296L986 286 976 326Z" fill="#8a7a5a"/><rect x="880" y="420" width="44" height="12" rx="4" fill="#6e6048"/>`);
+  add(`<path d="M960 312L1110 430H880Z" fill="url(#lampglow)"/>`);
+  add(`<rect x="1000" y="410" width="80" height="22" fill="#d9ceb4" transform="rotate(-6 1040 420)"/><rect x="1040" y="404" width="70" height="26" fill="#e6dcc4" transform="rotate(10 1075 417)"/>`);
+  add(`<rect x="840" y="400" width="26" height="30" rx="3" fill="#3c4a5a"/><rect x="846" y="388" width="3" height="16" fill="#cbbf9f"/>`);
+
+  // Hanging plant
+  add(`<path d="M420 20V110" stroke="#1b1410" stroke-width="2"/><path d="M398 110H442L434 140H406Z" fill="#8a4a38"/>`);
+  for (let i = 0; i < 9; i++) add(`<ellipse cx="${404 + rnd() * 34}" cy="${140 + rnd() * 50}" rx="6" ry="14" fill="${i % 2 ? '#4f7a46' : '#3f6638'}" transform="rotate(${rnd() * 60 - 30} 420 150)"/>`);
+
+  // Cobwebs
+  add(`<path d="M0 30Q40 34 60 0M0 60Q60 64 110 0M0 90Q80 94 150 0M0 0L120 90" stroke="rgba(241,233,214,.18)" stroke-width="1.5" fill="none"/>`);
+
+  // Scattered floor papers
+  add(`<rect x="700" y="700" width="60" height="40" fill="#cbbf9f" transform="rotate(14 730 720)"/><rect x="320" y="710" width="50" height="34" fill="#bfb393" transform="rotate(-20 345 727)"/>`);
+
+  // ---- Hidden objects layer ----
+  HIDDEN.forEach((o) => add(`<g data-obj="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.rot}) scale(${o.s})">${o.d(o.c)}</g>`));
+
+  // Foreground clutter that partly overlaps a few objects (still clickable)
+  add(`<rect x="1050" y="396" width="44" height="18" fill="#d9ceb4" transform="rotate(-14 1072 405)"/>`);
+
+  // Sleeping cat (front right) — the dice sits by its tail
+  add(`<ellipse cx="930" cy="680" rx="70" ry="34" fill="#1c1714"/><circle cx="878" cy="664" r="24" fill="#1c1714"/><path d="M862 646L866 622 878 642ZM886 642L896 622 898 648Z" fill="#1c1714"/><path d="M996 690Q1040 700 1020 730" stroke="#1c1714" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M868 664q5 4 10 0M884 664q5 4 10 0" stroke="#5a5048" stroke-width="2" fill="none"/>`);
+
+  // Vignette for depth
+  add(`<rect width="1200" height="750" fill="url(#vig)" pointer-events="none"/>`);
+  // Layer for click feedback rings
+  add(`<g id="fx"></g>`);
+
+  $('#attic').innerHTML = parts.join('');
+}
+
+function huntList() {
+  // Once door I is open, every found object shows the letter engraved on its skin
+  const awake = state.quest.g1;
+  $('#huntList').innerHTML = HIDDEN.map((o) => {
+    const got = Hunt.found.has(o.id);
+    const mark = awake && got ? ` <em style="font:400 16px Bangers,sans-serif;color:#ff9ec7;text-decoration:none;display:inline-block">${o.L}</em>` : '';
+    return `<span class="${got ? 'got' : ''}" data-chip="${o.id}">
+      <svg viewBox="-30 -30 60 60" aria-hidden="true">${o.d('#c9e45c')}</svg>${o.name}${mark}
+    </span>`;
+  }).join('');
+}
+
+function huntElapsed() { return (performance.now() - Hunt.t0) / 1000 + Hunt.penalty; }
+
+function huntTick() {
+  if (!Hunt.running) return;
+  $('#huntClock').textContent = fmtTime(huntElapsed());
+  Hunt.timer = requestAnimationFrame(huntTick);
+}
+
+function huntReset() {
+  Hunt.found.clear(); Hunt.penalty = 0; Hunt.running = false;
+  cancelAnimationFrame(Hunt.timer);
+  $('#huntClock').textContent = '0:00';
+  drawAttic(); huntList();
+  $('#huntStart').hidden = false;
+}
+
+function fx(svgString) {
+  const g = $('#fx');
+  g.insertAdjacentHTML('beforeend', svgString);
+  setTimeout(() => g.firstChild && g.firstChild.remove(), 1500);
+}
+
+$('#huntGo').addEventListener('click', () => {
+  $('#huntStart').hidden = true;
+  Hunt.t0 = performance.now(); Hunt.running = true;
+  huntTick();
+});
+
+// Convert a tap to scene coordinates and test against every unfound object
+$('#attic').addEventListener('click', (e) => {
+  if (!Hunt.running) return;
+  const svg = $('#attic');
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const hit = HIDDEN.find((o) => !Hunt.found.has(o.id) && Math.hypot(o.x - p.x, o.y - p.y) < 32);
+
+  if (hit) {
+    Hunt.found.add(hit.id);
+    sfx.ok();
+    fx(`<circle class="found-ring" cx="${hit.x}" cy="${hit.y}" r="4"/>`);
+    // After door I, the engraved letter flashes up from the object
+    if (state.quest.g1) fx(`<text class="miss" x="${hit.x}" y="${hit.y - 40}" text-anchor="middle" font-family="Bangers,sans-serif" font-size="48" fill="#ff9ec7" stroke="#14110f" stroke-width="2">${hit.L}</text>`);
+    huntList();
+    if (Hunt.found.size === HIDDEN.length) huntWin();
+  } else {
+    Hunt.penalty += 3;
+    sfx.bad();
+    fx(`<g class="miss"><path d="M${p.x - 10} ${p.y - 10}l20 20m0-20l-20 20" stroke="#ff9ec7" stroke-width="5"/><text x="${p.x + 14}" y="${p.y - 10}" fill="#ff9ec7" font-size="22" font-weight="700">+3s</text></g>`);
+  }
+});
+
+$('#hintBtn').addEventListener('click', () => {
+  if (!Hunt.running) return;
+  const left = HIDDEN.filter((o) => !Hunt.found.has(o.id));
+  if (!left.length) return;
+  const o = left[Math.floor(Math.random() * left.length)];
+  Hunt.penalty += 10;
+  fx(`<circle class="hintpulse" cx="${o.x}" cy="${o.y}" r="120"/>`);
+});
+
+function huntWin() {
+  Hunt.running = false;
+  cancelAnimationFrame(Hunt.timer);
+  const secs = Math.round(huntElapsed());
+  const xp = Math.max(50, 220 - secs);
+  state.best.hunt = state.best.hunt ? Math.min(state.best.hunt, secs) : secs;
+  showResult({
+    mode: 'hunt',
+    title: 'All eight found.',
+    sub: `Your time: ${fmtTime(secs)} (penalties included).`,
+    xp,
+    stats: [`Time: ${fmtTime(secs)}`, `Penalty seconds: ${Hunt.penalty}`],
+    skill: 'Visual search and focused attention',
+    lesson: 'Your eyes only see sharply in a small spot at the centre of your vision, so they jump around in quick moves to build the full picture. In a cluttered scene your brain has to steer those jumps on purpose and look for shapes and outlines, not just colours.',
+    tip: 'scan a busy scene in strips, left to right and top to bottom, like reading a page, instead of darting around.',
+    again: huntReset
+  });
+}
+
+
+/* =====================================================================
+   9. 3D ESCAPE ROOM — Three.js scene, look controls, clues, keypad
+   ===================================================================== */
+
+const Escape = (() => {
+  const host = $('#escView');
+  const CODE = '7942'; // rainbow order: red 7, yellow 9, green 4, blue 2
+
+  let ready = false, running = false, loading = false, raf = 0, last = 0;
+  let renderer, scene, camera, raycaster, lampLight, globe, dust, doorPivot, drawer, rugMesh, clockTex;
+
+  /**
+   * Paint an analogue clock face on a 256×256 canvas.
+   * hh: 1-12, mm: 0-59. Used for the study clock (stuck at 3:15 until re-set).
+   */
+  function paintClock(g, hh, mm) {
+    g.fillStyle = '#efe6d2'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#1a1a1a'; g.font = 'bold 26px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 1; i <= 12; i++) { const a = (i / 12) * 6.283 - 1.571; g.fillText(i, 128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96); }
+    const hand = (turn, len, width) => {
+      const a = -1.571 + turn * 6.283;
+      g.lineWidth = width; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + len * Math.cos(a), 128 + len * Math.sin(a)); g.stroke();
+    };
+    g.strokeStyle = '#1a1a1a'; g.lineCap = 'round';
+    hand(((hh % 12) + mm / 60) / 12, 56, 8); // hour hand
+    hand(mm / 60, 80, 5);                    // minute hand
+    g.fillStyle = '#8a6a2c'; g.beginPath(); g.arc(128, 128, 7, 0, 6.28); g.fill();
+  }
+  const clickables = [];
+  let yaw = 0, pitch = -0.05, drag = null;
+
+  // Game state for one attempt
+  const st = { key: false, drawerOpen: false, digits: [], wrongCodes: 0, t0: 0, started: false, done: false, doorT: 0, drawerT: 0 };
+
+  /* ---------- small builders ---------- */
+
+  // Draw on a canvas and turn it into a texture
+  function canvasTex(w, h, paint, repeat) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    paint(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+    return t;
+  }
+
+  const mat = (color, rough = 0.8, metal = 0, extra = {}) =>
+    new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal }, extra));
+
+  function box(w, h, d, material, x, y, z, parent) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+  }
+
+  function cyl(rt, rb, h, material, x, y, z, parent, seg = 24) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), material);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+  }
+
+  // Mark an object as something the player can tap
+  function tag(obj, id, label) {
+    obj.userData.id = id;
+    obj.userData.label = label;
+    clickables.push(obj);
+    return obj;
+  }
+
+  /* ---------- the room ---------- */
+
+  function build() {
+    const W = 8, D = 8, H = 3.4;
+    const rnd = seeded(11);
+
+    // Floor: wooden planks
+    const floorTex = canvasTex(512, 512, (g, w, h) => {
+      for (let i = 0; i < 8; i++) {
+        const y = i * 64;
+        g.fillStyle = `hsl(${22 + rnd() * 8},${36 + rnd() * 10}%,${19 + rnd() * 8}%)`;
+        g.fillRect(0, y, w, 64);
+        g.fillStyle = 'rgba(0,0,0,.4)';
+        g.fillRect(0, y, w, 2);
+        g.fillRect(rnd() * w, y, 2, 64);
+        for (let k = 0; k < 30; k++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(rnd() * w, y + rnd() * 64, 30 + rnd() * 80, 1); }
+      }
+    }, [3, 3]);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat(0xffffff, 0.7, 0, { map: floorTex }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Wallpaper: deep teal with a small diamond print
+    const wallTex = canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#1d4a4c'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#21565a';
+      for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 28, h);
+      g.fillStyle = 'rgba(233,200,140,.22)';
+      for (let x = 32; x < w; x += 64) for (let y = 16; y < h; y += 64) {
+        g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 6, y); g.lineTo(x, y + 8); g.lineTo(x - 6, y); g.fill();
+      }
+    }, [6, 2.4]);
+    const wallMat = mat(0xffffff, 0.9, 0, { map: wallTex });
+
+    const wall = (w, h, x, y, z, ry) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
+      m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true;
+      scene.add(m);
+    };
+    // Back wall in three pieces so the doorway is a real hole
+    wall(5.05, H, -4 + 5.05 / 2, H / 2, -D / 2, 0);              // left of door
+    wall(1.85, H, 4 - 1.85 / 2, H / 2, -D / 2, 0);               // right of door
+    wall(1.1, H - 2.25, 1.6, 2.25 + (H - 2.25) / 2, -D / 2, 0);  // above door
+    wall(W, H, 0, H / 2, D / 2, Math.PI);       // front
+    wall(D, H, -W / 2, H / 2, 0, Math.PI / 2);  // left
+    wall(D, H, W / 2, H / 2, 0, -Math.PI / 2);  // right
+
+    // Ceiling
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat(0x15201f, 1));
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = H;
+    scene.add(ceil);
+
+    // Dark wood wainscot around the lower walls
+    const wood = mat(0x2c1a10, 0.6);
+    box(5.05, 0.9, 0.04, wood, -4 + 5.05 / 2, 0.45, -D / 2 + 0.02);
+    box(1.85, 0.9, 0.04, wood, 4 - 1.85 / 2, 0.45, -D / 2 + 0.02);
+    box(W, 0.9, 0.04, wood, 0, 0.45, D / 2 - 0.02);
+    box(0.04, 0.9, D, wood, -W / 2 + 0.02, 0.45, 0);
+    box(0.04, 0.9, D, wood, W / 2 - 0.02, 0.45, 0);
+
+    /* --- Door + keypad (back wall) --- */
+    const doorWood = mat(0x3a2418, 0.55);
+    const frame = mat(0x1e120b, 0.5);
+    box(0.12, 2.35, 0.16, frame, 1.03, 1.175, -3.98);
+    box(0.12, 2.35, 0.16, frame, 2.17, 1.175, -3.98);
+    box(1.26, 0.12, 0.16, frame, 1.6, 2.31, -3.98);
+    // Bright corridor behind the door (seen when it opens)
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.3), new THREE.MeshBasicMaterial({ color: 0xfff1d0 }));
+    glow.position.set(1.6, 1.15, -4.35);
+    scene.add(glow);
+    // Door hinges on its left edge so it can swing open
+    doorPivot = new THREE.Group();
+    doorPivot.position.set(1.08, 0, -3.97);
+    scene.add(doorPivot);
+    box(1.04, 2.24, 0.06, doorWood, 0.52, 1.12, 0, doorPivot);
+    box(0.8, 0.8, 0.02, mat(0x4a2e1e, 0.5), 0.52, 1.6, 0.035, doorPivot);
+    box(0.8, 0.8, 0.02, mat(0x4a2e1e, 0.5), 0.52, 0.62, 0.035, doorPivot);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), mat(0xd9a93a, 0.25, 0.9));
+    knob.position.set(0.92, 1.05, 0.06);
+    doorPivot.add(knob);
+    tag(doorPivot, 'door', 'Locked door');
+
+    const pad = new THREE.Group();
+    pad.position.set(2.45, 1.25, -3.96);
+    scene.add(pad);
+    box(0.2, 0.3, 0.04, mat(0x1a1d20, 0.4, 0.6), 0, 0, 0, pad);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.06), new THREE.MeshBasicMaterial({ color: 0x5dffb0 }));
+    scr.position.set(0, 0.08, 0.021);
+    pad.add(scr);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) box(0.035, 0.03, 0.01, mat(0x8a9096, 0.5, 0.4), -0.045 + c * 0.045, 0.01 - r * 0.045, 0.025, pad);
+    tag(pad, 'keypad', 'Keypad');
+
+    /* --- Painting (back wall, a decoy) --- */
+    const paintTex = canvasTex(512, 360, (g, w, h) => {
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#0e2744'); sky.addColorStop(1, '#3a5b78');
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#152c3a'; g.fillRect(0, h * 0.7, w, h * 0.3);
+      g.fillStyle = 'rgba(255,230,160,.25)';
+      g.beginPath(); g.moveTo(300, 120); g.lineTo(w, 60); g.lineTo(w, 200); g.fill();
+      g.fillStyle = '#e9dcc0'; g.fillRect(280, 120, 40, 140);
+      g.fillStyle = '#c23b22'; g.fillRect(280, 160, 40, 18); g.fillRect(280, 210, 40, 18);
+      g.fillStyle = '#ffe9a6'; g.fillRect(286, 104, 28, 18);
+      g.fillStyle = '#2b2b2b'; g.beginPath(); g.moveTo(240, 270); g.lineTo(360, 270); g.lineTo(380, 300); g.lineTo(220, 300); g.fill();
+    });
+    const painting = new THREE.Group();
+    painting.position.set(-1.6, 1.85, -3.97);
+    scene.add(painting);
+    box(1.34, 0.98, 0.05, mat(0x8a6a2c, 0.4, 0.6), 0, 0, 0, painting);
+    const canvasMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.82), mat(0xffffff, 0.8, 0, { map: paintTex }));
+    canvasMesh.position.z = 0.03;
+    painting.add(canvasMesh);
+    tag(painting, 'painting', 'Painting');
+
+    /* --- Window with moon (left wall) --- */
+    const nightTex = canvasTex(256, 320, (g, w, h) => {
+      const s = g.createLinearGradient(0, 0, 0, h);
+      s.addColorStop(0, '#0a1a33'); s.addColorStop(1, '#27486e');
+      g.fillStyle = s; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,240,${rnd()})`; g.fillRect(rnd() * w, rnd() * h * 0.7, 2, 2); }
+      g.fillStyle = '#f4ecd0'; g.beginPath(); g.arc(170, 80, 34, 0, 6.28); g.fill();
+    });
+    const win = new THREE.Group();
+    win.position.set(-3.97, 1.75, -0.6);
+    win.rotation.y = Math.PI / 2;
+    scene.add(win);
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.4), new THREE.MeshBasicMaterial({ map: nightTex }));
+    win.add(glass);
+    const wf = mat(0x1e120b, 0.5);
+    box(1.24, 0.08, 0.08, wf, 0, 0.72, 0.02, win); box(1.24, 0.08, 0.08, wf, 0, -0.72, 0.02, win);
+    box(0.08, 1.5, 0.08, wf, -0.6, 0, 0.02, win); box(0.08, 1.5, 0.08, wf, 0.6, 0, 0.02, win);
+    box(0.05, 1.4, 0.05, wf, 0, 0, 0.03, win); box(1.1, 0.05, 0.05, wf, 0, 0, 0.03, win);
+    tag(win, 'window', 'Window');
+
+    /* --- Side table + RED vase (left wall) --- */
+    const tbl = mat(0x3b2416, 0.5);
+    cyl(0.36, 0.36, 0.04, tbl, -3.3, 0.7, 2.0);
+    cyl(0.05, 0.08, 0.7, tbl, -3.3, 0.35, 2.0);
+    const vaseProfile = [[0, 0], [0.12, 0], [0.16, 0.08], [0.17, 0.18], [0.11, 0.32], [0.07, 0.4], [0.1, 0.47], [0.09, 0.49]]
+      .map(([x, y]) => new THREE.Vector2(x, y));
+    const vase = new THREE.Mesh(new THREE.LatheGeometry(vaseProfile, 40), mat(0xc0262c, 0.25, 0.1));
+    vase.position.set(-3.3, 0.72, 2.0);
+    vase.castShadow = true;
+    scene.add(vase);
+    tag(vase, 'vase', 'Red vase');
+
+    /* --- Bookshelf + GREEN book (right wall) --- */
+    const shelf = new THREE.Group();
+    shelf.position.set(3.8, 0, -1.0);
+    shelf.rotation.y = -Math.PI / 2; // front faces into the room
+    scene.add(shelf);
+    const sw = mat(0x3b2416, 0.6);
+    box(0.05, 2.3, 0.36, sw, -0.82, 1.15, 0, shelf);
+    box(0.05, 2.3, 0.36, sw, 0.82, 1.15, 0, shelf);
+    box(1.68, 2.3, 0.03, mat(0x24160d, 0.8), 0, 1.15, -0.17, shelf);
+    [0.05, 0.62, 1.19, 1.76, 2.3].forEach((y) => box(1.64, 0.04, 0.36, sw, 0, y, 0, shelf));
+    const bookCols = [0x5b3a29, 0x7a5c3e, 0x3c4a5a, 0x5e2a2a, 0x4a3f5c, 0x8a7a5a, 0x2b3440];
+    [0.07, 0.64, 1.21, 1.78].forEach((base, row) => {
+      let x = -0.76;
+      while (x < 0.72) {
+        const bw = 0.04 + rnd() * 0.05, bh = 0.3 + rnd() * 0.16;
+        const isGreen = row === 2 && x > 0.1 && x < 0.2;
+        const b = box(isGreen ? 0.07 : bw, isGreen ? 0.44 : bh, 0.25, mat(isGreen ? 0x22a05a : bookCols[Math.floor(rnd() * bookCols.length)], 0.7),
+          x + bw / 2, base + (isGreen ? 0.22 : bh / 2), isGreen ? 0.07 : 0, shelf);
+        if (isGreen) { tag(b, 'book', 'Green book'); x += 0.07 + 0.006; continue; }
+        b.rotation.z = rnd() < 0.08 ? 0.12 : 0;
+        x += bw + 0.006;
+      }
+    });
+    tag(shelf, 'shelf', 'Bookshelf');
+
+    /* --- Wall clock (right wall, a decoy stuck at 3:15) --- */
+    // The clock face is a live canvas so its hands can be re-set later (door III)
+    clockTex = canvasTex(256, 256, (g) => paintClock(g, 3, 15));
+    const clock = new THREE.Group();
+    clock.position.set(3.95, 2.4, 1.8);
+    clock.rotation.y = -Math.PI / 2;
+    scene.add(clock);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 40), mat(0x8a6a2c, 0.35, 0.7));
+    rim.rotation.x = Math.PI / 2;
+    clock.add(rim);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.3, 40), mat(0xffffff, 0.6, 0, { map: clockTex }));
+    face.position.z = 0.03;
+    clock.add(face);
+    tag(clock, 'clock', 'Wall clock');
+
+    /* --- Desk, drawer and YELLOW lamp (front wall) --- */
+    const deskWood = mat(0x4a2c1a, 0.5);
+    box(1.8, 0.07, 0.8, deskWood, 0.3, 0.78, 3.5);
+    [[-0.55, 3.15], [1.15, 3.15], [-0.55, 3.85], [1.15, 3.85]].forEach(([x, z]) => box(0.07, 0.75, 0.07, deskWood, x, 0.375, z));
+    box(0.7, 0.22, 0.66, mat(0x3a2214, 0.6), 0.75, 0.62, 3.5); // drawer housing
+    drawer = new THREE.Group();
+    drawer.position.set(0.75, 0.62, 3.15);
+    scene.add(drawer);
+    box(0.66, 0.18, 0.04, mat(0x5a3820, 0.5), 0, 0, 0, drawer);
+    box(0.6, 0.14, 0.5, mat(0x3a2214, 0.7), 0, 0, 0.27, drawer); // drawer body slides out
+    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), mat(0xd9a93a, 0.3, 0.9));
+    handle.position.set(0, 0, -0.03);
+    drawer.add(handle);
+    tag(drawer, 'drawer', 'Desk drawer');
+
+    // Papers on the desk
+    box(0.3, 0.005, 0.22, mat(0xe9dcc0, 0.9), 0.55, 0.818, 3.45).rotation.y = 0.3;
+    box(0.28, 0.005, 0.2, mat(0xd9ceb4, 0.9), 0.75, 0.82, 3.6).rotation.y = -0.2;
+
+    const lamp = new THREE.Group();
+    lamp.position.set(-0.3, 0.815, 3.62);
+    scene.add(lamp);
+    const yellow = mat(0xe8b923, 0.35, 0.3);
+    cyl(0.13, 0.15, 0.04, yellow, 0, 0.02, 0, lamp);
+    cyl(0.015, 0.015, 0.5, mat(0xb8923a, 0.3, 0.8), 0, 0.27, 0, lamp);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 32, 1, true), mat(0xe8b923, 0.45, 0.2, { side: THREE.DoubleSide, emissive: 0x4a3000 }));
+    shade.position.y = 0.56;
+    lamp.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1c4 }));
+    bulb.position.y = 0.5;
+    lamp.add(bulb);
+    tag(lamp, 'lamp', 'Yellow lamp');
+
+    /* --- BLUE globe (front-left) --- */
+    const globeTex = canvasTex(512, 256, (g, w, h) => {
+      g.fillStyle = '#1f5fc0'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d9c48a';
+      for (let i = 0; i < 9; i++) {
+        g.beginPath();
+        const cx = rnd() * w, cy = 40 + rnd() * (h - 80);
+        for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.28; g.lineTo(cx + Math.cos(a) * (20 + rnd() * 34), cy + Math.sin(a) * (14 + rnd() * 26)); }
+        g.fill();
+      }
+      g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1;
+      for (let y = 32; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      g.fillStyle = '#ffd35c'; g.font = 'bold 54px Georgia'; g.fillText('2', 250, 150);
+    });
+    const globeGroup = new THREE.Group();
+    globeGroup.position.set(-2.2, 0, 3.2);
+    scene.add(globeGroup);
+    const brass = mat(0xb8923a, 0.3, 0.8);
+    cyl(0.2, 0.24, 0.05, brass, 0, 0.025, 0, globeGroup);
+    cyl(0.03, 0.03, 0.8, brass, 0, 0.42, 0, globeGroup);
+    globe = new THREE.Mesh(new THREE.SphereGeometry(0.27, 40, 28), mat(0xffffff, 0.45, 0.05, { map: globeTex }));
+    globe.position.y = 1.05;
+    globe.rotation.z = 0.4;
+    globe.castShadow = true;
+    globeGroup.add(globe);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.012, 8, 48), brass);
+    ring.position.y = 1.05; ring.rotation.y = Math.PI / 2;
+    globeGroup.add(ring);
+    tag(globeGroup, 'globe', 'Blue globe');
+
+    /* --- Orange armchair (front-right, a decoy) --- */
+    const chair = new THREE.Group();
+    chair.position.set(2.7, 0, 2.6);
+    chair.rotation.y = -0.6;
+    scene.add(chair);
+    const orange = mat(0xd9702a, 0.85);
+    box(0.95, 0.3, 0.85, orange, 0, 0.35, 0, chair);
+    box(0.95, 0.8, 0.2, orange, 0, 0.8, 0.33, chair);
+    box(0.16, 0.5, 0.85, orange, -0.48, 0.55, 0, chair);
+    box(0.16, 0.5, 0.85, orange, 0.48, 0.55, 0, chair);
+    box(0.7, 0.1, 0.6, mat(0xe8873e, 0.9), 0, 0.55, -0.05, chair);
+    tag(chair, 'chair', 'Armchair');
+
+    /* --- Rug (centre) — the key hides under it --- */
+    const rugTex = canvasTex(512, 340, (g, w, h) => {
+      g.fillStyle = '#7a2e24'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#d9a95c'; g.lineWidth = 10; g.strokeRect(20, 20, w - 40, h - 40);
+      g.lineWidth = 4; g.strokeRect(44, 44, w - 88, h - 88);
+      g.fillStyle = '#d9a95c';
+      for (let x = 80; x < w - 60; x += 60) for (let y = 80; y < h - 60; y += 60) {
+        g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x + 14, y); g.lineTo(x, y + 14); g.lineTo(x - 14, y); g.fill();
+      }
+      g.fillStyle = '#1d4a4c';
+      g.beginPath(); g.arc(w / 2, h / 2, 40, 0, 6.28); g.fill();
+    });
+    rugMesh = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), mat(0xffffff, 1, 0, { map: rugTex }));
+    rugMesh.rotation.x = -Math.PI / 2;
+    rugMesh.position.set(0, 0.006, 0.4);
+    rugMesh.receiveShadow = true;
+    scene.add(rugMesh);
+    tag(rugMesh, 'rug', 'Rug');
+
+    /* --- Ceiling light cord + bulb --- */
+    cyl(0.006, 0.006, 0.6, mat(0x111111), 0, 3.1, 0.2);
+    const hang = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe2b0 }));
+    hang.position.set(0, 2.78, 0.2);
+    scene.add(hang);
+
+    /* --- Lights --- */
+    scene.add(new THREE.HemisphereLight(0x9fc4d4, 0x2a1c14, 0.45));
+    lampLight = new THREE.PointLight(0xffc27a, 2.4, 9, 2);
+    lampLight.position.set(-0.3, 1.25, 3.55);
+    lampLight.castShadow = true;
+    lampLight.shadow.mapSize.set(1024, 1024);
+    lampLight.shadow.bias = -0.004;
+    scene.add(lampLight);
+    const top = new THREE.PointLight(0xffe2b0, 1.2, 10, 2);
+    top.position.set(0, 2.7, 0.2);
+    top.castShadow = true;
+    top.shadow.mapSize.set(1024, 1024);
+    top.shadow.bias = -0.004;
+    scene.add(top);
+    const moon = new THREE.DirectionalLight(0x9db8ff, 0.5);
+    moon.position.set(-6, 4, -0.6);
+    scene.add(moon);
+    const doorGlow = new THREE.PointLight(0xfff1d0, 0, 6, 2); // switches on when the door opens
+    doorGlow.position.set(1.6, 1.4, -3.6);
+    doorGlow.name = 'doorGlow';
+    scene.add(doorGlow);
+
+    /* --- Floating dust in the lamp light --- */
+    const n = 260, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 7; pos[i * 3 + 1] = rnd() * 3.2; pos[i * 3 + 2] = (rnd() - 0.5) * 7; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    dust = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe9c0, size: 0.018, transparent: true, opacity: 0.55, depthWrite: false }));
+    scene.add(dust);
+  }
+
+  /* ---------- setup ---------- */
+
+  function init() {
+    if (ready) return true;
+    if (!window.THREE) {
+      host.insertAdjacentHTML('afterbegin', '<p class="esc-fail">The 3D engine could not load. Check your connection and reopen this room.</p>');
+      return false;
+    }
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    host.prepend(renderer.domElement);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05080a);
+    scene.fog = new THREE.Fog(0x0a1214, 7, 16);
+    camera = new THREE.PerspectiveCamera(68, 1, 0.05, 50);
+    camera.position.set(0, 1.6, 0.6);
+    camera.rotation.order = 'YXZ';
+    raycaster = new THREE.Raycaster();
+
+    build();
+    bind();
+    new ResizeObserver(resize).observe(host);
+    resize();
+    ready = true;
+    return true;
+  }
+
+  function resize() {
+    if (!renderer) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (!running) renderer.render(scene, camera);
+  }
+
+  /* ---------- input: drag to look, tap to inspect ---------- */
+
+  function pick(clientX, clientY) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(clickables, true)[0];
+    if (!hit || hit.distance > 6.5) return null;
+    let o = hit.object;
+    while (o && !o.userData.id) o = o.parent;
+    return o;
+  }
+
+  function bind() {
+    const el = renderer.domElement;
+    const label = $('#escHover');
+
+    el.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (drag) {
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.hypot(dx, dy) > 6) drag.moved = true;
+        yaw = drag.yaw + dx * 0.0045;
+        pitch = Math.max(-0.95, Math.min(0.7, drag.pitch + dy * 0.0035));
+        label.style.opacity = 0;
+        return;
+      }
+      if (e.pointerType !== 'mouse' || !st.started) return;
+      const o = pick(e.clientX, e.clientY);
+      const r = host.getBoundingClientRect();
+      if (o) {
+        label.textContent = o.userData.label;
+        label.style.left = e.clientX - r.left + 'px';
+        label.style.top = e.clientY - r.top + 'px';
+        label.style.opacity = 1;
+        el.style.cursor = 'pointer';
+      } else {
+        label.style.opacity = 0;
+        el.style.cursor = '';
+      }
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (drag && !drag.moved && st.started && !st.done) {
+        const o = pick(e.clientX, e.clientY);
+        if (o) inspect(o.userData.id);
+      }
+      drag = null;
+    });
+    el.addEventListener('pointerleave', () => { label.style.opacity = 0; });
+
+    // Arrow keys look around while this screen is open
+    addEventListener('keydown', (e) => {
+      if (!running || !$('#escPad').hidden || !$('#escClock').hidden || document.activeElement.tagName === 'INPUT') return;
+      const step = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      yaw += step[0];
+      pitch = Math.max(-0.95, Math.min(0.7, pitch + step[1]));
+    });
+  }
+
+  /* ---------- clue logic ---------- */
+
+  const DIGITS = {
+    vase: { d: 7, color: '#c0262c', name: 'Red vase', text: 'You tip the red vase over. Painted under its base in gold: 7.' },
+    lamp: { d: 9, color: '#e8b923', name: 'Yellow lamp', text: "Someone scratched a number into the yellow lamp's base: 9." },
+    book: { d: 4, color: '#22a05a', name: 'Green book', text: 'The green book is hollow. Inside is a single card with a big 4.' },
+    globe: { d: 2, color: '#1f5fc0', name: 'Blue globe', text: 'You spin the blue globe. A gold 2 is painted over the ocean.' }
+  };
+
+  const NOTE = 'The door listens to light. Read the colours in the order a rainbow shows them.';
+
+  function say(title, text) {
+    const m = $('#escMsg');
+    m.innerHTML = `<b></b><span></span>`;
+    m.querySelector('b').textContent = title;
+    m.querySelector('span').textContent = text;
+    m.classList.add('show');
+    clearTimeout(say.t);
+    say.t = setTimeout(() => m.classList.remove('show'), 5200);
+  }
+
+  function renderInv() {
+    const icons = {
+      key: '<svg viewBox="-30 -30 60 60"><circle cx="-14" r="9" fill="none" stroke="#e8b923" stroke-width="5"/><rect x="-5" y="-2.5" width="30" height="5" fill="#e8b923"/><rect x="16" y="2" width="4" height="8" fill="#e8b923"/></svg>',
+      note: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="#efe6d2"/><path d="M7 8h10M7 12h10M7 16h6" stroke="#6a5a40" stroke-width="1.5"/></svg>'
+    };
+    const items = [];
+    if (st.key && !st.drawerOpen) items.push(icons.key);
+    if (st.drawerOpen) items.push(icons.note);
+    $('#escInv').innerHTML = items.map((i) => `<span>${i}</span>`).join('');
+    $('#escJournal').innerHTML = st.digits.map((k) => `<span style="border-color:${DIGITS[k].color}">${DIGITS[k].name}: <b>${DIGITS[k].d}</b></span>`).join('');
+  }
+
+  function inspect(id) {
+    sfx.tap();
+    if (DIGITS[id]) {
+      const c = DIGITS[id];
+      if (!st.digits.includes(id)) { st.digits.push(id); sfx.ok(); }
+      say(c.name, c.text);
+      renderInv();
+      return;
+    }
+    switch (id) {
+      case 'rug':
+        if (!st.key) {
+          st.key = true; sfx.ok();
+          say('Under the rug', 'You lift a corner of the rug. A small brass key is taped to the floor. You take it.');
+          renderInv();
+        } else say('Rug', 'Nothing else under here.');
+        break;
+      case 'drawer':
+        if (st.drawerOpen) say('Note from the drawer', `"${NOTE}"`);
+        else if (!st.key) { sfx.bad(); say('Desk drawer', 'Locked. There is a tiny brass keyhole.'); }
+        else {
+          st.drawerOpen = true; sfx.ok();
+          say('The key fits', `The drawer slides open. Inside is a folded note: "${NOTE}"`);
+          renderInv();
+        }
+        break;
+      case 'door': say('Door', 'Locked tight. The keypad on the right wants a 4-digit code.'); break;
+      case 'keypad': openPad(); break;
+      case 'painting': say('Painting', 'A lighthouse at night. Scratched on the back: "Not everything in this room is a clue."'); break;
+      case 'window': say('Window', 'Bars on the outside and a long drop. Not this way.'); break;
+      case 'clock':
+        // Before door II this is a decoy. After it, the hands come loose.
+        if (state.quest.strip) say('Wall clock', 'The hands are where you left them. The strip of paper is in your notes on the doors screen.');
+        else if (state.quest.g2) openClock();
+        else say('Wall clock', 'Stopped at a quarter past three. Time is not the answer here.');
+        break;
+      case 'chair': say('Armchair', 'You check under the cushion. Only crumbs. Lovely orange though.'); break;
+      case 'shelf': say('Bookshelf', 'Dusty old books. One of them is sticking out a little.'); break;
+    }
+  }
+
+  /* ---------- keypad ---------- */
+
+  let entry = '';
+
+  function padDraw() { $('#padScr').textContent = (entry + '____').slice(0, 4); }
+
+  function openPad() {
+    entry = '';
+    padDraw();
+    $('#escPad').hidden = false;
+    $('#padKeys').querySelector('button').focus();
+  }
+
+  $('#padKeys').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Enter']
+    .map((k) => `<button data-k="${k}" ${k.length > 1 ? 'style="font-size:14px"' : ''}>${k}</button>`).join('');
+
+  $('#padKeys').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]');
+    if (!b) return;
+    const k = b.dataset.k;
+    sfx.tap();
+    if (k === 'Clear') entry = '';
+    else if (k === 'Enter') return submit();
+    else if (entry.length < 4) entry += k;
+    padDraw();
+  });
+
+  // Tap outside the keypad to close it
+  $('#escPad').addEventListener('click', (e) => { if (e.target.id === 'escPad') $('#escPad').hidden = true; });
+
+  /* ---------- clock setter (door III) ---------- */
+
+  const clk = { h: 3, m: 15 };
+
+  function clockDraw() {
+    $('#cH').textContent = clk.h;
+    $('#cM').textContent = String(clk.m).padStart(2, '0');
+  }
+
+  function openClock() {
+    clk.h = 3; clk.m = 15;
+    clockDraw();
+    $('#escClock').hidden = false;
+    sfx.tap();
+  }
+
+  $('#escClock').addEventListener('click', (e) => {
+    if (e.target.id === 'escClock') { $('#escClock').hidden = true; return; }
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    const c = b.dataset.c;
+    sfx.tap();
+    if (c === 'close') { $('#escClock').hidden = true; return; }
+    if (c === 'h1') clk.h = (clk.h % 12) + 1;
+    if (c === 'h-1') clk.h = ((clk.h + 10) % 12) + 1;
+    if (c === 'm1') clk.m = (clk.m + 1) % 60;
+    if (c === 'm-1') clk.m = (clk.m + 59) % 60;
+    if (c === 'set') return setClock();
+    clockDraw();
+  });
+
+  function setClock() {
+    // Turn the real 3D clock to whatever the player chose
+    paintClock(clockTex.image.getContext('2d'), clk.h, clk.m);
+    clockTex.needsUpdate = true;
+    $('#escClock').hidden = true;
+
+    if (clk.h === 9 && clk.m === 12) {
+      state.quest.strip = true;
+      save();
+      sfx.win();
+      say('Something falls from behind the clock', 'A thin strip of paper, in rust ink: ' + STRIP + '. You copy it into your notes.');
+      Quest.render();
+    } else {
+      sfx.bad();
+      setTimeout(() => {
+        paintClock(clockTex.image.getContext('2d'), 3, 15);
+        clockTex.needsUpdate = true;
+      }, 900);
+      say('Wall clock', 'The hands spring back to a quarter past three.');
+    }
+  }
+
+  function submit() {
+    if (entry === CODE) {
+      $('#escPad').hidden = true;
+      st.done = true;
+      sfx.win();
+      say('Click.', 'The lock turns. Light floods in from the corridor.');
+      setTimeout(finish, 2200);
+    } else {
+      st.wrongCodes++;
+      sfx.bad();
+      const box = $('#padBox');
+      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+      entry = ''; padDraw();
+    }
+  }
+
+  function finish() {
+    const secs = Math.round((performance.now() - st.t0) / 1000);
+    const xp = Math.max(80, 280 - st.wrongCodes * 30 - Math.floor(secs / 5));
+    state.best.escape = state.best.escape ? Math.min(state.best.escape, secs) : secs;
+    showResult({
+      mode: 'escape',
+      title: 'You escaped.',
+      sub: 'Red 7, yellow 9, green 4, blue 2. The rainbow runs red, orange, yellow, green, blue, indigo, violet, so the code was 7942.',
+      xp,
+      stats: [`Time: ${fmtTime(secs)}`, `Wrong codes: ${st.wrongCodes}`, `Clues found: ${st.digits.length}/4`],
+      skill: 'Working memory and sequencing',
+      lesson: 'You held clues from four corners of the room in mind and then put them in the right order using a rule you already knew. Researchers often estimate that working memory holds only around four chunks at once, which is why your journal of digits helps so much.',
+      tip: 'when you need to remember a long number, break it into chunks: 7942 is easier as 79 and 42.',
+      again: reset
+    });
+  }
+
+  /* ---------- loop ---------- */
+
+  function loop(t) {
+    if (!running) return;
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (t - last) / 1000 || 0);
+    last = t;
+
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+
+    globe.rotation.y += dt * 0.25;
+    dust.rotation.y += dt * 0.02;
+    lampLight.intensity = 2.4 + Math.sin(t * 0.011) * 0.05 + (Math.random() < 0.01 ? -0.3 : 0);
+
+    // Ease the drawer and door towards their targets
+    st.drawerT += ((st.drawerOpen ? 1 : 0) - st.drawerT) * Math.min(1, dt * 5);
+    drawer.position.z = 3.15 - st.drawerT * 0.38;
+    st.doorT += ((st.done ? 1 : 0) - st.doorT) * Math.min(1, dt * 2.2);
+    doorPivot.rotation.y = st.doorT * 1.45;
+    scene.getObjectByName('doorGlow').intensity = st.doorT * 3;
+
+    if (st.started && !st.done) $('#escTime').textContent = fmtTime((performance.now() - st.t0) / 1000);
+
+    renderer.render(scene, camera);
+  }
+
+  function reset() {
+    Object.assign(st, { key: false, drawerOpen: false, digits: [], wrongCodes: 0, started: false, done: false });
+    yaw = 0; pitch = -0.05;
+    $('#escTime').textContent = '0:00';
+    $('#escMsg').classList.remove('show');
+    $('#escPad').hidden = true;
+    $('#escClock').hidden = true;
+    $('#escIntro').hidden = false;
+    renderInv();
+  }
+
+  $('#escGo').addEventListener('click', () => {
+    $('#escIntro').hidden = true;
+    st.started = true;
+    st.t0 = performance.now();
+    sfx.tap();
+  });
+
+  return {
+    play() {
+      // First visit to the room: download the 3D engine, then start
+      if (!window.THREE) {
+        if (loading) return;
+        loading = true;
+        $('#escIntro h3').textContent = 'Loading the study…';
+        $('#escGo').disabled = true;
+        const tag = document.createElement('script');
+        tag.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+        tag.onload = () => {
+          loading = false;
+          $('#escIntro h3').textContent = 'You wake up in a locked study.';
+          $('#escGo').disabled = false;
+          if (location.hash === '#escape') Escape.play();
+        };
+        tag.onerror = () => {
+          loading = false;
+          $('#escIntro h3').textContent = 'The 3D room could not load.';
+          $('#escIntro p').textContent = 'Check your connection, then leave this screen and come back.';
+        };
+        document.body.appendChild(tag);
+        return;
+      }
+      if (!init()) return;
+      if (running) return;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    },
+    pause() { running = false; cancelAnimationFrame(raf); }
+  };
+})();
+
+
+/* =====================================================================
+   10. THE ARÓKÒ — story data
+   Each page has panels; each panel has art (a drawing function name),
+   a caption, w (wide panel) and r (positions of letters inked in "rust").
+   Lost pages unlock when the matching door opens.
+   ===================================================================== */
+
+const PAGES = /*PAGES*/[
+  {"t":"The night the lagoon went dark","p":[{"a":"storm","w":1,"x":"Epe, the last Friday of the rainy season. For forty years the old Ìmọ́lẹ̀ tower had burned over the lagoon every night without fail.","r":[11,122]},{"a":"window","x":"My name is Tunde. I was nineteen, and I was watching the beam from my window when the rain came down like nails.","r":[104]},{"a":"dark","x":"At twelve past nine, the beam died. My aunt Ife was inside that tower. Nobody has seen her since.","r":[]}]},
+  {"t":"My aunt","p":[{"a":"study","w":1,"x":"Dr Ifeoluwa Daramola built radios, clocks and machines nobody understood. She also painted, badly she said, and only at dawn.","r":[7]},{"a":"rustpen","x":"She never signed anything in black. She wrote in rust, the colour of the old tower, and said only careful people would ever notice.","r":[11,101]},{"a":"aroko","x":"Her last machine she called the Arókò. Our grandparents sent arókò as messages made of objects. Hers could turn any secret into things, and things back into secrets.","r":[81]}]},
+  {"t":"The offer","p":[{"a":"gallery","w":1,"x":"Her one good painting, Dawn over the Lagoon, hung in the little gallery by the water. Amaka, the curator, loved it more than anyone.","r":[14,72]},{"a":"offer","x":"Then the men from GreyRiver came. They wanted the Arókò, and they offered my aunt more money than our whole street would see in a lifetime.","r":[83,117]},{"a":"laugh","x":"She laughed at them. 'A lock is only as honest as the hand that holds the key,' she said. They did not laugh back.","r":[45]}]},
+  {"t":"Friday","p":[{"a":"phone","x":"On Friday the storm started at ten to nine. Ife called me from the tower. Her voice was calm. Too calm.","r":[15]},{"a":"radio","x":"'If anything happens, read me again,' she said. 'Not once. Again and again. I hide in plain sight.' Then the line filled with rain.","r":[39]},{"a":"backdoor","w":1,"x":"Across the water, someone with an umbrella slipped through the back door of the gallery. I only learned that much later.","r":[9]}]},
+  {"t":"Morning","p":[{"a":"tape","w":1,"x":"By morning the painting was gone, cut from its frame. The police asked about the guard, the cleaner, the collector and the curator.","r":[39,126]},{"a":"emptytower","x":"The tower was empty. Her radio was still on. At home, her study was locked from the inside and nobody could find a key.","r":[87]},{"a":"attic","x":"Only the attic was open. Her things were everywhere, as if she wanted someone to look under every one of them.","r":[32]}]},
+  {"t":"Three doors","p":[{"a":"note","x":"Taped to the attic window was a note in her hand: 'Three doors stand between you and me. The thief knows the first. The attic knows the second. The study knows the last.'","r":[]},{"a":"tunde","x":"I could not open them alone, so I drew everything exactly as it happened. Now you have read it once. She always said once is never enough.","r":[]}]},
+  {"t":"The parcel","lock":"g1","p":[{"a":"parcel","w":1,"x":"The day the first door opened, a parcel came with no stamp. Inside, laid in a line on blue cloth, were six things from her attic.","r":[]},{"a":"bulb","w":1,"x":"An arókò is read in order, left to right. 'Every thing I keep wears a letter on its skin,' she once told me. 'Find them all, or you will read nothing.'","r":[]}]},
+  {"t":"The glass hour","lock":"g2","p":[{"a":"clock315","x":"Her study clock has said a quarter past three for as long as I remember. 'It is wrong on purpose,' she used to say. 'So that one day it can be right.'","r":[]},{"a":"turnclock","x":"Turn its hands to the hour her light died, and it will give you what it hides. Then come back to these pages. The pages are the key.","r":[]}]},
+  {"t":"Dawn","lock":"g3","p":[{"a":"xray","w":1,"x":"Under the paint of Dawn over the Lagoon was a drawing no camera had ever seen: the whole Arókò, every wire, painted at dawn and hidden in plain sight.","r":[]},{"a":"duo","x":"Amaka never stole it. She carried it through the rain to the one person GreyRiver could not find. She lied about the rain to keep my aunt safe.","r":[]},{"a":"beam","x":"Tonight the beam burns over the lagoon again. Ife says the Arókò belongs to whoever can truly read. You read. Welcome to the Forge.","r":[]}]}
+]/*ENDPAGES*/;
+
+// The strip of paper hidden behind the study clock (page–panel–word references)
+const STRIP = /*STRIP*/'5·3·16  /  5·3·17  /  4·1·3  /  2·1·20'/*ENDSTRIP*/;
+
+
+/* =====================================================================
+   11. COMIC ART — every panel is drawn in SVG (viewBox 400 × 250)
+   ===================================================================== */
+
+const INK = '#14110f';
+
+// Cast of the story
+const CAST = {
+  tunde: { skin: '#7b4b32', hair: '#14110f', shirt: '#2f6fd0', style: 'short' },
+  ife: { skin: '#6e4530', hair: '#b5532c', shirt: '#e8b923', style: 'wrap', glasses: true },
+  amaka: { skin: '#6e4530', hair: '#141010', shirt: '#7a2f3b', style: 'long' },
+  grey: { skin: '#9a6a48', hair: '#2a2a2a', shirt: '#6b7178', style: 'short', shades: true }
+};
+
+const HAIRS = {
+  short: (c) => `<path d="M30 44C29 20 71 20 70 44C66 32 34 32 30 44Z" fill="${c}"/>`,
+  long: (c) => `<path d="M27 48C25 14 75 14 73 48L76 74C68 64 68 42 64 34C56 28 44 28 36 34C32 42 32 64 24 74Z" fill="${c}"/>`,
+  wrap: (c) => `<path d="M27 44C22 8 78 8 73 44C66 28 34 28 27 44Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/><circle cx="50" cy="16" r="9" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+};
+
+/**
+ * A head-and-shoulders character. Origin = centre of the face.
+ * mouth: 'smile' | 'flat' | 'open' | 'worry'
+ */
+function bust(p, x, y, s = 1, mouth = 'smile') {
+  const mouths = {
+    smile: `<path d="M-6 12Q0 16 6 12" stroke="#3a1410" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+    flat: `<path d="M-5 13H5" stroke="#3a1410" stroke-width="2.4" stroke-linecap="round"/>`,
+    open: `<ellipse cy="13" rx="6" ry="5" fill="#3a1410"/>`,
+    worry: `<path d="M-6 15Q0 10 6 15" stroke="#3a1410" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+  };
+  const eyes = p.shades
+    ? `<rect x="-17" y="-4" width="14" height="8" rx="2" fill="${INK}"/><rect x="3" y="-4" width="14" height="8" rx="2" fill="${INK}"/><path d="M-3 0H3" stroke="${INK}" stroke-width="2"/>`
+    : `<circle cx="-8" cy="1" r="2.6" fill="${INK}"/><circle cx="8" cy="1" r="2.6" fill="${INK}"/>` +
+      (p.glasses ? `<g fill="none" stroke="${INK}" stroke-width="2"><circle cx="-8" cy="1" r="6.5"/><circle cx="8" cy="1" r="6.5"/><path d="M-1.5 1H1.5"/></g>` : '');
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M-38 58C-34 30 34 30 38 58Z" fill="${p.shirt}" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="-7" y="16" width="14" height="14" fill="${p.skin}"/>
+    <ellipse rx="20" ry="23" fill="${p.skin}" stroke="${INK}" stroke-width="2.5"/>
+    <g transform="translate(-50 -46)">${HAIRS[p.style](p.hair)}</g>
+    ${eyes}${mouths[mouth]}
+  </g>`;
+}
+
+// Layers that most panels share
+const ht = (o = 0.14) => `<rect width="400" height="250" fill="url(#ht)" opacity="${o}"/>`;
+const rain = (o = 1) => `<rect width="400" height="250" fill="url(#rain)" opacity="${o}"/>`;
+const sky = (id) => `<rect width="400" height="250" fill="url(#${id})"/>`;
+
+function water(y = 190, c = '#0f3442') {
+  let s = `<rect y="${y}" width="400" height="${250 - y}" fill="${c}"/>`;
+  for (let i = 0; i < 16; i++) {
+    const x = (i * 53) % 400, yy = y + 8 + ((i * 29) % (246 - y));
+    s += `<path d="M${x} ${yy}q12-5 24 0" stroke="rgba(255,255,255,.2)" stroke-width="2" fill="none"/>`;
+  }
+  return s;
+}
+
+// Low houses and palms along the shore
+function town(y = 190, c = '#0a1626') {
+  const houses = [[0, 26, 40], [42, 18, 30], [76, 32, 44], [124, 22, 34], [162, 28, 28], [196, 16, 40]];
+  let s = houses.map(([x, h, w]) => `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="${c}"/><path d="M${x - 3} ${y - h}L${x + w / 2} ${y - h - 12}L${x + w + 3} ${y - h}Z" fill="${c}"/>`).join('');
+  [[60, 44], [150, 52], [236, 40]].forEach(([x, h]) => {
+    s += `<path d="M${x} ${y}Q${x + 4} ${y - h / 2} ${x + 2} ${y - h}" stroke="${c}" stroke-width="4" fill="none"/>`;
+    for (let k = 0; k < 5; k++) s += `<ellipse cx="${x + 2}" cy="${y - h}" rx="16" ry="4" fill="${c}" transform="rotate(${k * 36 - 72} ${x + 2} ${y - h}) translate(10 0)"/>`;
+  });
+  return s;
+}
+
+/** The Ìmọ́lẹ̀ tower. (x, y) is its base. on = beam lit. dir: -1 beam left, 1 beam right. */
+function tower(x, y, s = 1, on = true, dir = -1) {
+  const hw = (d) => 14 - (5 * d) / 120;
+  const bands = [[104, 90], [68, 54], [32, 18]].map(([a, b]) =>
+    `<path d="M${-hw(b)} ${-b}L${-hw(a)} ${-a}L${hw(a)} ${-a}L${hw(b)} ${-b}Z" fill="#b5532c"/>`).join('');
+  const beam = on
+    ? `<g transform="scale(${dir < 0 ? 1 : -1} 1)"><path d="M0 -131L-330 -190L-330 -76Z" fill="url(#gBeam)"/></g><circle cy="-131" r="30" fill="url(#gLamp)"/>`
+    : '';
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    ${beam}
+    <path d="M-14 0L-9 -120H9L14 0Z" fill="#e9dcc0" stroke="${INK}" stroke-width="3"/>
+    ${bands}
+    <rect x="-11" y="-142" width="22" height="22" fill="${on ? '#ffe9a6' : '#1d2a33'}" stroke="${INK}" stroke-width="3"/>
+    <path d="M-15 -142L0 -157L15 -142Z" fill="#b5532c" stroke="${INK}" stroke-width="3"/>
+    <rect x="-17" y="-122" width="34" height="5" fill="${INK}"/>
+  </g>`;
+}
+
+/** Analogue clock. h 1-12, m 0-59. */
+function clockArt(x, y, r, h, m) {
+  let ticks = '';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 6.283;
+    ticks += `<line x1="${x + Math.sin(a) * r * 0.78}" y1="${y - Math.cos(a) * r * 0.78}" x2="${x + Math.sin(a) * r * 0.9}" y2="${y - Math.cos(a) * r * 0.9}" stroke="${INK}" stroke-width="${r / 18}"/>`;
+  }
+  const hand = (turn, len, w) => `<line x1="${x}" y1="${y}" x2="${x + Math.sin(turn * 6.283) * len}" y2="${y - Math.cos(turn * 6.283) * len}" stroke="${INK}" stroke-width="${w}" stroke-linecap="round"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#efe6d2" stroke="#8a6a2c" stroke-width="${r / 7}"/>${ticks}
+    ${hand(((h % 12) + m / 60) / 12, r * 0.5, r / 9)}${hand(m / 60, r * 0.74, r / 14)}<circle cx="${x}" cy="${y}" r="${r / 12}" fill="#8a6a2c"/>`;
+}
+
+// Small "Dawn over the Lagoon" painting, reused in several panels
+function dawnPainting(x, y, w, h) {
+  return `<rect x="${x - 8}" y="${y - 8}" width="${w + 16}" height="${h + 16}" fill="#8a6a2c" stroke="${INK}" stroke-width="3"/>
+    <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">${sky('gDawn')}${water(185, '#3b6a7a')}${tower(250, 190, 1, true, 1)}<circle cx="110" cy="120" r="34" fill="#fff4d6"/></svg>`;
+}
+
+const art = {
+  storm: () => sky('gNight') +
+    `<path d="M300 0L282 44L298 46L270 104" stroke="#fff6c8" stroke-width="4" fill="none"/>` +
+    town(190) + water(192) + `<rect x="314" y="196" width="12" height="54" fill="#fff3c4" opacity=".16"/>` +
+    tower(320, 194, 1, true) + rain() + ht(0.1),
+
+  window: () => `<rect width="400" height="250" fill="#0e2230"/>` +
+    `<svg x="170" y="24" width="210" height="160" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">${sky('gNight')}${town(190)}${water(192)}${tower(300, 194, 1, true)}${rain()}</svg>` +
+    `<rect x="170" y="24" width="210" height="160" fill="none" stroke="#3a2418" stroke-width="10"/><path d="M275 24V184M170 104H380" stroke="#3a2418" stroke-width="6"/>` +
+    `<rect x="160" y="184" width="230" height="12" fill="#3a2418"/>` +
+    bust(CAST.tunde, 100, 150, 1.9, 'flat') + `<path d="M126 104q10 40 0 90" stroke="#5cc8ff" stroke-width="4" fill="none" opacity=".6"/>` + ht(0.16),
+
+  dark: () => sky('gDark') + town(190, '#04080f') + water(192, '#071820') + tower(320, 194, 1, false) + rain(0.6) +
+    `<text x="34" y="96" font-family="Bangers,sans-serif" font-size="70" fill="#ff6a45" stroke="${INK}" stroke-width="3" transform="rotate(-8 34 96)">CLICK.</text>` + ht(0.18),
+
+  study: () => `<rect width="400" height="250" fill="#1d4a4c"/>` +
+    [20, 80, 140, 200, 260, 320, 380].map((x) => `<rect x="${x}" y="0" width="26" height="250" fill="#21565a"/>`).join('') +
+    `<rect y="200" width="400" height="50" fill="#3a2414"/><circle cx="96" cy="120" r="110" fill="url(#gLamp)"/>` +
+    `<path d="M70 140L122 140L112 110H80Z" fill="#e8b923" stroke="${INK}" stroke-width="3"/><rect x="94" y="140" width="4" height="46" fill="#b8923a"/><rect x="80" y="184" width="32" height="8" fill="#e8b923" stroke="${INK}" stroke-width="2"/>` +
+    `<rect x="40" y="192" width="200" height="12" fill="#4a2c1a" stroke="${INK}" stroke-width="3"/>` +
+    `<circle cx="330" cy="150" r="34" fill="#1f5fc0" stroke="${INK}" stroke-width="3"/><path d="M308 140q16-10 30 4t20-4" fill="#d9c48a"/><rect x="327" y="184" width="6" height="40" fill="#b8923a"/>` +
+    clockArt(330, 56, 30, 3, 15) +
+    bust(CAST.ife, 200, 128, 1.7, 'smile') + ht(0.12),
+
+  rustpen: () => `<rect width="400" height="250" fill="#efe3c6"/>` +
+    [60, 92, 124, 156].map((y, i) => `<path d="M40 ${y}c20-8 30 8 50 0s30-8 50 0 30 8 50 0 30-8 50 0${i === 3 ? '' : ' 30 8 50 0'}" stroke="#b5532c" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('') +
+    `<path d="M282 196c-10-34 22-62 52-52l40 14-26 60Z" fill="#6e4530" stroke="${INK}" stroke-width="3"/>` +
+    `<rect x="230" y="150" width="90" height="10" rx="4" fill="#2a2a2a" transform="rotate(-35 275 155)"/><path d="M236 186l-10 8 4-12Z" fill="#b5532c"/>` +
+    `<rect x="40" y="186" width="44" height="40" rx="6" fill="#3a2418" stroke="${INK}" stroke-width="3"/><rect x="46" y="200" width="32" height="14" fill="#efe3c6"/><text x="62" y="211" text-anchor="middle" font-family="Bangers,sans-serif" font-size="11" fill="#b5532c">INK</text>` + ht(0.1),
+
+  aroko: () => `<rect width="400" height="250" fill="#103844"/>` +
+    `<circle cx="270" cy="120" r="100" fill="url(#gLamp)" opacity=".7"/>` +
+    `<rect x="220" y="96" width="110" height="80" rx="10" fill="#3a2418" stroke="${INK}" stroke-width="3"/>` +
+    [240, 270, 300].map((x) => `<circle cx="${x}" cy="122" r="10" fill="#e8b923" stroke="${INK}" stroke-width="2"/><path d="M${x} 122l5-6" stroke="${INK}" stroke-width="2"/>`).join('') +
+    `<rect x="236" y="146" width="78" height="16" rx="3" fill="#7dffb5" stroke="${INK}" stroke-width="2"/>` +
+    `<g transform="translate(250 62) rotate(-20) scale(1.2)">${HIDDEN[2].d('#efe6d2')}</g><g transform="translate(330 70) scale(1.2)">${HIDDEN[0].d('#e8b923')}</g><g transform="translate(350 170) scale(1.2)">${HIDDEN[7].d('#e8b923')}</g>` +
+    bust(CAST.ife, 110, 138, 1.7, 'smile') + ht(0.12),
+
+  gallery: () => `<rect width="400" height="250" fill="#e9dcc0"/><rect y="206" width="400" height="44" fill="#c9b58f"/>` +
+    `<path d="M150 0L90 200H250L190 0Z" fill="#fff6dc" opacity=".55"/>` +
+    dawnPainting(100, 46, 140, 96) +
+    `<rect x="114" y="158" width="112" height="16" fill="#fff" stroke="${INK}" stroke-width="2"/><text x="170" y="169" text-anchor="middle" font-family="Comic Neue,cursive" font-size="8" font-weight="700" fill="${INK}">DAWN OVER THE LAGOON</text>` +
+    bust(CAST.amaka, 320, 160, 1.6, 'smile') + ht(0.1),
+
+  offer: () => `<rect width="400" height="250" fill="#2b2f33"/>` +
+    `<path d="M30 40q20-12 40 0t40 0M30 52q20-12 40 0t40 0" stroke="#8a9096" stroke-width="4" fill="none"/><text x="30" y="84" font-family="Bangers,sans-serif" font-size="26" fill="#8a9096">GREYRIVER</text>` +
+    bust(CAST.grey, 130, 150, 1.8, 'flat') +
+    `<rect x="236" y="150" width="140" height="70" fill="#1b1d20" stroke="${INK}" stroke-width="3"/><path d="M236 150L256 110H356L376 150" fill="#25282c" stroke="${INK}" stroke-width="3"/>` +
+    [0, 1, 2, 3].map((i) => `<rect x="${248 + i * 31}" y="160" width="26" height="50" fill="#6fae7a" stroke="${INK}" stroke-width="2"/><rect x="${248 + i * 31}" y="178" width="26" height="8" fill="#e9dcc0"/>`).join('') + ht(0.14),
+
+  laugh: () => `<rect width="400" height="250" fill="#ff6a45"/>` +
+    Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 6.283; return `<path d="M200 130L${200 + Math.cos(a) * 320} ${130 + Math.sin(a) * 320}L${200 + Math.cos(a + 0.2) * 320} ${130 + Math.sin(a + 0.2) * 320}Z" fill="#ff8a62"/>`; }).join('') +
+    bust(CAST.ife, 200, 130, 2.1, 'open') +
+    `<text x="40" y="80" font-family="Bangers,sans-serif" font-size="58" fill="#f1e9d6" stroke="${INK}" stroke-width="3" transform="rotate(-10 40 80)">HA!</text>` + ht(0.14),
+
+  phone: () => sky('gNight') + rain() +
+    `<path d="M150 250C140 200 150 120 190 110L250 108C270 110 274 140 266 250Z" fill="#7b4b32" stroke="${INK}" stroke-width="3"/>` +
+    `<rect x="168" y="40" width="92" height="160" rx="12" fill="#14110f" stroke="#3a3f44" stroke-width="3"/><rect x="175" y="52" width="78" height="134" rx="6" fill="#123c4a"/>` +
+    `<text x="214" y="108" text-anchor="middle" font-family="Syne,sans-serif" font-weight="800" font-size="30" fill="#f1e9d6">8:50</text>` +
+    `<text x="214" y="132" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#c9e45c">Aunt Ife calling</text>` +
+    `<circle cx="214" cy="164" r="11" fill="#2fbf71"/>` + ht(0.1),
+
+  radio: () => `<rect width="400" height="250" fill="#0b1a2e"/><circle cx="300" cy="80" r="70" fill="#1f3b5c" stroke="${INK}" stroke-width="6"/><circle cx="300" cy="80" r="90" fill="url(#gLamp)"/>` +
+    rain(0.5) + `<rect y="200" width="400" height="50" fill="#2a2016"/>` +
+    `<rect x="230" y="150" width="140" height="60" rx="6" fill="#3a3f44" stroke="${INK}" stroke-width="3"/>` +
+    [250, 280, 310].map((x) => `<circle cx="${x}" cy="172" r="9" fill="#c9c2ad" stroke="${INK}" stroke-width="2"/>`).join('') +
+    `<rect x="330" y="164" width="28" height="30" fill="#7dffb5" stroke="${INK}" stroke-width="2"/>` +
+    [1, 2, 3].map((k) => `<path d="M${200 + k * 12} ${110 - k * 6}a${k * 16} ${k * 16} 0 0 1 0 ${k * 22}" stroke="#7dffb5" stroke-width="3" fill="none"/>`).join('') +
+    bust(CAST.ife, 130, 140, 1.8, 'open') + ht(0.14),
+
+  backdoor: () => sky('gNight') + `<rect x="0" y="40" width="400" height="210" fill="#2a3d3f"/>` +
+    [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="0" y="${60 + i * 26}" width="400" height="2" fill="#223234"/>`).join('') +
+    `<rect x="230" y="96" width="70" height="120" fill="#ffd28c"/><path d="M230 96L262 104V222L230 216Z" fill="#3a2418" stroke="${INK}" stroke-width="3"/>` +
+    `<path d="M300 216L360 250H170L230 216Z" fill="#ffd28c" opacity=".35"/>` +
+    `<path d="M150 150a40 30 0 0 1 80 0Z" fill="${INK}"/><rect x="188" y="150" width="3" height="40" fill="${INK}"/>` +
+    `<path d="M172 160h30l6 70h-42Z" fill="${INK}"/><circle cx="187" cy="158" r="10" fill="${INK}"/>` +
+    `<rect y="230" width="400" height="20" fill="#152628"/>` + rain() + ht(0.12),
+
+  tape: () => `<rect width="400" height="250" fill="#b9c4c6"/><rect x="60" y="40" width="280" height="210" fill="#e9dcc0" stroke="${INK}" stroke-width="3"/>` +
+    `<rect x="130" y="70" width="140" height="100" fill="none" stroke="#8a6a2c" stroke-width="12"/><path d="M136 76l20 10-10 20 14 30-18 28M264 76l-16 16 10 24-12 26 16 20" stroke="#b9a885" stroke-width="3" fill="none"/>` +
+    [[-12, 120], [14, 170]].map(([r, y]) => `<g transform="rotate(${r} 200 ${y})"><rect x="-20" y="${y - 14}" width="440" height="28" fill="#f2c230" stroke="${INK}" stroke-width="3"/><text x="200" y="${y + 7}" text-anchor="middle" font-family="Bangers,sans-serif" font-size="20" fill="${INK}" letter-spacing="3">POLICE LINE · DO NOT CROSS · POLICE LINE</text></g>`).join('') + ht(0.12),
+
+  emptytower: () => `<rect width="400" height="250" fill="#20313a"/><circle cx="200" cy="96" r="78" fill="url(#gDawn)" stroke="${INK}" stroke-width="8"/>` +
+    `<path d="M200 18V174M122 96H278" stroke="${INK}" stroke-width="5"/><rect y="200" width="400" height="50" fill="#2a2016"/>` +
+    `<path d="M70 150h60v10H70ZM74 160v50M126 160v50M70 120h8v30h-8Z" stroke="${INK}" stroke-width="3" fill="#6b4a33"/>` +
+    `<rect x="260" y="160" width="100" height="44" rx="6" fill="#3a3f44" stroke="${INK}" stroke-width="3"/><rect x="330" y="170" width="20" height="24" fill="#7dffb5"/><path d="M280 160c-10-30 30-30 20 0" stroke="${INK}" stroke-width="4" fill="none"/>` + ht(0.12),
+
+  attic: () => `<rect width="400" height="250" fill="#1a2628"/><path d="M0 0H170L0 150ZM400 0H230L400 150Z" fill="#101a1c"/>` +
+    `<path d="M170 0H230L300 250H100Z" fill="#ffd28c" opacity=".22"/><rect x="170" y="0" width="60" height="12" fill="#ffd28c"/>` +
+    `<rect x="40" y="170" width="90" height="70" fill="#5a3b26" stroke="${INK}" stroke-width="3"/><rect x="290" y="150" width="80" height="90" fill="#4e3622" stroke="${INK}" stroke-width="3"/>` +
+    `<g transform="translate(200 210) scale(1.3)">${HIDDEN[5].d('#cbbf9f')}</g><g transform="translate(150 180) rotate(30)">${HIDDEN[1].d('#9a8a6a')}</g><g transform="translate(250 190)">${HIDDEN[6].d('#cdbf9f')}</g>` +
+    `<path d="M186 12l-10 238M214 12l10 238M180 60h40M178 110h44M174 160h52M170 210h60" stroke="#3a2418" stroke-width="5"/>` + ht(0.14),
+
+  note: () => `<rect width="400" height="250" fill="#22383a"/><circle cx="200" cy="120" r="100" fill="url(#gNight)" stroke="#4a3526" stroke-width="14"/>` +
+    `<circle cx="240" cy="80" r="20" fill="#f4ecd0"/>` +
+    `<g transform="rotate(-6 200 130)"><rect x="140" y="80" width="120" height="100" fill="#efe3c6" stroke="${INK}" stroke-width="2"/>` +
+    [100, 116, 132, 148].map((y) => `<path d="M152 ${y}c12-5 18 5 30 0s18-5 30 0 18 5 30 0" stroke="#b5532c" stroke-width="3" fill="none"/>`).join('') +
+    `<text x="240" y="172" font-family="Bangers,sans-serif" font-size="18" fill="#b5532c">I.</text><rect x="180" y="72" width="40" height="14" fill="rgba(240,240,220,.7)"/></g>` + ht(0.12),
+
+  tunde: () => `<rect width="400" height="250" fill="#5cc8ff"/>` +
+    Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 6.283; return `<path d="M200 125L${200 + Math.cos(a) * 320} ${125 + Math.sin(a) * 320}L${200 + Math.cos(a + 0.22) * 320} ${125 + Math.sin(a + 0.22) * 320}Z" fill="#7fd3ff"/>`; }).join('') +
+    bust(CAST.tunde, 200, 118, 2.4, 'flat') +
+    `<rect x="236" y="168" width="90" height="70" fill="#efe3c6" stroke="${INK}" stroke-width="3" transform="rotate(8 280 200)"/><path d="M252 190l20-14 20 18 20-10" stroke="${INK}" stroke-width="2" fill="none" transform="rotate(8 280 200)"/>` + ht(0.14),
+
+  // Lost pages ----------------------------------------------------------
+  parcel: () => `<rect width="400" height="250" fill="#2f5fa0"/>` +
+    Array.from({ length: 12 }, (_, i) => `<path d="M0 ${i * 22}H400" stroke="#2a5590" stroke-width="8"/>`).join('') +
+    `<path d="M0 214C120 200 280 230 400 210" stroke="#c9b58f" stroke-width="4" fill="none"/>` +
+    // left to right: paper plane, ring, magnifier, pocket watch, magnifier, brass key
+    [5, 7, 1, 3, 1, 0].map((k, i) => `<g transform="translate(${44 + i * 63} 125) scale(1.45)">${HIDDEN[k].d(['#efe6d2', '#e8c35c', '#6b5a40', '#b89a55', '#6b5a40', '#d9a93a'][i])}</g>`).join('') + ht(0.1),
+
+  bulb: () => `<rect width="400" height="250" fill="#1d3640"/><path d="M400 0V250H260L330 0Z" fill="#ffe9a6" opacity=".25"/>` +
+    bust(CAST.tunde, 130, 140, 1.8, 'smile') +
+    `<g transform="translate(300 96) scale(2.6)">${HIDDEN[4].d('#fff6d6')}</g>` +
+    `<text x="300" y="92" text-anchor="middle" font-family="Bangers,sans-serif" font-size="30" fill="none" stroke="#b5532c" stroke-width="1.4" opacity=".7">I</text>` +
+    `<path d="M210 196C230 170 268 150 290 140" stroke="#7b4b32" stroke-width="16" stroke-linecap="round" fill="none"/>` + ht(0.12),
+
+  clock315: () => `<rect width="400" height="250" fill="#1d4a4c"/>` +
+    [20, 80, 140, 200, 260, 320, 380].map((x) => `<rect x="${x}" y="0" width="26" height="250" fill="#21565a"/>`).join('') +
+    clockArt(200, 125, 92, 3, 15) + ht(0.12),
+
+  turnclock: () => `<rect width="400" height="250" fill="#1d4a4c"/>` + clockArt(200, 125, 105, 12, 0) +
+    `<path d="M300 250C290 200 250 150 214 70L230 60C262 120 300 160 340 210Z" fill="#7b4b32" stroke="${INK}" stroke-width="3"/>` +
+    `<path d="M120 60a110 110 0 0 1 60-36M100 200a110 110 0 0 1-20-60" stroke="#ff9ec7" stroke-width="5" fill="none" stroke-linecap="round"/>` + ht(0.12),
+
+  xray: () => `<rect width="400" height="250" fill="#14110f"/>` + dawnPainting(40, 30, 320, 190) +
+    `<rect x="200" y="30" width="160" height="190" fill="#0a2a3a" opacity=".86"/><rect x="200" y="30" width="160" height="190" fill="url(#gXray)"/>` +
+    `<g stroke="#7fe0ff" stroke-width="2" fill="none"><path d="M214 60H300V100H340M214 120H260V160H330M240 60V200M300 140H350M214 190H320"/></g>` +
+    [[240, 100], [300, 100], [260, 160], [330, 160], [320, 190]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#7fe0ff"/>`).join('') + ht(0.1),
+
+  duo: () => sky('gDawn') + water(200, '#3b6a7a') +
+    `<rect x="0" y="180" width="400" height="16" fill="#3a2418"/>` +
+    bust(CAST.amaka, 130, 120, 1.7, 'smile') + bust(CAST.ife, 270, 116, 1.7, 'smile') + ht(0.1),
+
+  beam: () => sky('gNight') + town(190) + water(192) + tower(120, 194, 1, true, 1) +
+    [[260, 60], [290, 46], [320, 70]].map(([x, y]) => `<path d="M${x} ${y}l8 6 8-6" stroke="#f1e9d6" stroke-width="2.5" fill="none"/>`).join('') + ht(0.1)
+};
+
+
+/* =====================================================================
+   12. STORY READER — pages, page-turn animation, sealed lost pages
+   ===================================================================== */
+
+const Story = (() => {
+  const open = (pg) => !pg.lock || state.quest[pg.lock];
+
+  // Wrap the rust-inked letters of a caption in <i>
+  function caption(p) {
+    const set = new Set(p.r || []);
+    return [...p.x].map((ch, i) => (set.has(i) ? `<i>${ch}</i>` : ch)).join('');
+  }
+
+  function render(dir = 0) {
+    const i = state.page;
+    const pg = PAGES[i];
+    const box = $('#page');
+    box.innerHTML = `
+      <header class="phead"><h3>${pg.t}</h3><span>${pg.lock ? 'Lost page' : 'Page'} ${i + 1}</span></header>
+      <div class="panels">${pg.p.map((p) => `
+        <figure class="pn ${p.w ? 'w' : ''}">
+          <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Comic panel">${art[p.a]()}</svg>
+          <figcaption>${caption(p)}</figcaption>
+        </figure>`).join('')}
+      </div>`;
+    if (dir) { box.classList.remove('fwd', 'back'); void box.offsetWidth; box.classList.add(dir > 0 ? 'fwd' : 'back'); }
+
+    // Page dots: sealed pages can't be opened yet
+    $('#pgDots').innerHTML = PAGES.map((p, k) =>
+      `<button data-pg="${k}" aria-current="${k === i}" ${open(p) ? '' : 'disabled'} aria-label="${open(p) ? 'Page ' + (k + 1) : 'Sealed page'}">${open(p) ? k + 1 : '✕'}</button>`).join('');
+
+    const next = PAGES.slice(i + 1).findIndex(open);
+    $('#pgPrev').disabled = i === 0;
+    $('#pgNext').textContent = next === -1 ? 'To the three doors →' : 'Next page →';
+
+    // Finishing the prologue counts as having seen the story
+    if (i >= 5 && !state.seenStory) { state.seenStory = true; }
+    save();
+  }
+
+  function step(d) {
+    let k = state.page + d;
+    while (k >= 0 && k < PAGES.length && !open(PAGES[k])) k += d;
+    if (k < 0) return;
+    if (k >= PAGES.length) { location.hash = 'quest'; return; }
+    state.page = k;
+    sfx.tap();
+    render(d);
+    scrollTo(0, 0);
+  }
+
+  $('#pgPrev').addEventListener('click', () => step(-1));
+  $('#pgNext').addEventListener('click', () => step(1));
+  $('#pgDots').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pg]');
+    if (!b || b.disabled) return;
+    const k = +b.dataset.pg;
+    const d = k > state.page ? 1 : -1;
+    state.page = k;
+    render(d);
+  });
+  addEventListener('keydown', (e) => {
+    if ($('#story').hidden || !$('#result').hidden) return;
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+
+  return {
+    show(page) {
+      if (typeof page === 'number' && open(PAGES[page])) state.page = page;
+      if (!open(PAGES[state.page])) state.page = 0;
+      render(1);
+    }
+  };
+})();
+
+
+/* =====================================================================
+   13. THE THREE DOORS — answers are stored only as hashes
+   ===================================================================== */
+
+// cyrb53: a fast 53-bit string hash. Answers are compared hash to hash.
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+// "Àmákà Eze!" -> "amakaeze": accents, case, spaces and punctuation don't matter
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const GATES = [
+  { id: 'g1', n: 'I', name: 'The Rust Door', color: '#ff6a45', xp: 250, page: 6,
+    hashes: /*H1*/[1781348054217412,8233760626305955]/*EH1*/,
+    riddle: 'I open for a name. She never wrote in black. Read only her colour, then go and find the one it accuses.',
+    lesson: ['Steganography', 'You found a message hidden inside an ordinary story. Hiding a message so nobody knows it exists is called steganography. Spies have used invisible ink, tiny dots and even the spacing of letters to do it.', 'when something looks ordinary, ask what would look slightly different if someone had hidden a message in it.'] },
+  { id: 'g2', n: 'II', name: 'The Arókò Door', color: '#c9e45c', xp: 350, page: 7,
+    hashes: /*H2*/[2854503882597056]/*EH2*/,
+    riddle: 'I open for one word. Her parcel is a sentence made of things, and the things in her house wear their letters on their skin.',
+    lesson: ['Substitution ciphers', 'Each object stood for a letter. That is a substitution cipher, one of the oldest kinds of code. The Yoruba arókò tradition sent meaning through objects too, so only someone who knew the system could read the message.', 'make your own object alphabet with a friend and send each other three-word messages.'] },
+  { id: 'g3', n: 'III', name: 'The Glass Door', color: '#ff9ec7', xp: 600, page: 8,
+    hashes: /*H3*/[8626733390570002]/*EH3*/,
+    riddle: 'I open for four words. The study keeps them, but it only speaks in numbers. Her pages are the dictionary.',
+    lesson: ['Book ciphers', 'Numbers that point to a page, a line and a word make a book cipher. In 1780 Benedict Arnold and John André passed secret messages this way during the American Revolution. Without the exact book, the numbers mean nothing.', 'pick a book you both own and send a friend a message as page, line and word numbers.'] }
+];
+
+const WRONG = [
+  'The door does not move.',
+  'Nothing. Somewhere in her pages, you missed something.',
+  'The lock stays cold. Read her again.',
+  'Not that. She said once is never enough.'
+];
+
+const Quest = (() => {
+  let sel = 0, cooldown = 0;
+
+  const stateOf = (k) => state.quest[GATES[k].id] ? 'open' : (k === 0 || state.quest[GATES[k - 1].id]) ? 'active' : 'locked';
+
+  function doorArt(g, s) {
+    const open = s === 'open';
+    return `<svg viewBox="0 0 120 150" aria-hidden="true">
+      <path d="M8 150V62a52 52 0 0 1 104 0v88z" fill="#14343d"/>
+      <path d="M20 150V66a40 40 0 0 1 80 0v84z" fill="${open ? '#fff1d0' : '#3a2418'}"/>
+      ${open
+        ? `<path d="M20 150V66a40 40 0 0 1 16-32V150z" fill="#3a2418"/><circle cx="60" cy="120" r="40" fill="url(#gLamp)"/>`
+        : `<path d="M30 80h60M30 110h60M30 140h60" stroke="#4a2e1e" stroke-width="3"/><text x="60" y="78" text-anchor="middle" font-family="Bangers,sans-serif" font-size="34" fill="${g.color}">${g.n}</text>`}
+      ${s === 'locked' ? `<rect x="46" y="100" width="28" height="24" rx="4" fill="#8a9096"/><path d="M52 100v-8a8 8 0 0 1 16 0v8" stroke="#8a9096" stroke-width="5" fill="none"/>` : ''}
+    </svg>`;
+  }
+
+  function render() {
+    // Doors row
+    $('#doors').innerHTML = GATES.map((g, k) => {
+      const s = stateOf(k);
+      return `<button class="door" style="--dc:${g.color}" data-door="${k}" aria-current="${k === sel}" ${s === 'locked' ? 'disabled' : ''}>
+        ${doorArt(g, s)}<b>${g.name}</b><small>${s === 'open' ? 'Open' : s === 'active' ? 'Waiting for you' : 'Sealed'}</small>
+      </button>`;
+    }).join('');
+
+    // Selected door
+    const g = GATES[sel], s = stateOf(sel);
+    const box = $('#gateBox');
+    if (s === 'open') {
+      const when = new Date(state.quest.at[g.id]).toLocaleString();
+      box.innerHTML = `<h3 style="font:400 34px Bangers,sans-serif;letter-spacing:.03em;color:${g.color}">${g.name} is open</h3>
+        <p class="lead">Opened ${when}. It left something in her story.</p>
+        <div class="gin"><button class="btn" data-read="${g.page}">Read the page it gave you</button></div>`;
+    } else {
+      const tries = state.quest.tries[g.id] || 0;
+      box.innerHTML = `<h3 style="font:400 34px Bangers,sans-serif;letter-spacing:.03em;color:${g.color}">${g.name}</h3>
+        <p class="riddle">${g.riddle}</p>
+        <div class="gin"><input id="gateIn" autocomplete="off" spellcheck="false" aria-label="Your answer" placeholder="Speak to the door"><button class="btn" id="gateTry">Try the door</button></div>
+        <div class="gfb" id="gateFb" role="status">${tries ? `Wrong attempts: ${tries}` : ''}</div>`;
+      $('#gateTry').addEventListener('click', attempt);
+      $('#gateIn').addEventListener('keydown', (e) => e.key === 'Enter' && attempt());
+    }
+
+    // Clues earned so far
+    const pagesOpen = PAGES.filter((p) => !p.lock || state.quest[p.lock]).length;
+    const items = [`<li><b>Her story</b>${pagesOpen} of ${PAGES.length} pages unsealed</li>`];
+    if (state.quest.g1) items.push('<li><b>From the Rust Door</b>A parcel. Lost page 7 is now in her story.</li>');
+    if (state.quest.g2) items.push('<li><b>From the Arókò Door</b>Lost page 8 is in her story. Something in her study has come loose.</li>');
+    if (state.quest.strip) items.push(`<li><b>Paper strip from behind the clock</b><span class="strip">${STRIP}</span></li>`);
+    if (state.quest.g3) items.push('<li><b>From the Glass Door</b>The last page. You found her.</li>');
+    $('#clueList').innerHTML = items.join('');
+  }
+
+  function attempt() {
+    const g = GATES[sel];
+    const fb = $('#gateFb');
+    if (Date.now() < cooldown) { fb.className = 'gfb bad'; fb.textContent = 'The door is still humming. Wait a moment.'; return; }
+    const v = norm($('#gateIn').value);
+    if (!v) return;
+
+    if (g.hashes.includes(cyrb53(v, 1987))) {
+      state.quest[g.id] = true;
+      state.quest.at[g.id] = Date.now();
+      save();
+      render();
+      renderHUD();
+      showResult({
+        mode: g.id,
+        title: `${g.name} opens.`,
+        sub: sel === 2 ? 'Light pours out. Her last page is waiting.' : 'A page you have never seen slides out from under it.',
+        xp: g.xp,
+        stats: [`Wrong attempts: ${state.quest.tries[g.id] || 0}`, `Doors open: ${GATES.filter((x) => state.quest[x.id]).length}/3`],
+        skill: g.lesson[0], lesson: g.lesson[1], tip: g.lesson[2],
+        againLabel: 'Read the new page',
+        again: () => { state.page = g.page; location.hash = 'story'; }
+      });
+    } else {
+      state.quest.tries[g.id] = (state.quest.tries[g.id] || 0) + 1;
+      save();
+      cooldown = Date.now() + 4000; // slows down brute-force guessing
+      sfx.bad();
+      fb.className = 'gfb bad';
+      fb.textContent = WRONG[state.quest.tries[g.id] % WRONG.length] + ` (wrong attempts: ${state.quest.tries[g.id]})`;
+      const inp = $('#gateIn');
+      inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+    }
+  }
+
+  $('#doors').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-door]');
+    if (!b || b.disabled) return;
+    sel = +b.dataset.door;
+    sfx.tap();
+    render();
+  });
+  $('#gateBox').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-read]');
+    if (!b) return;
+    state.page = +b.dataset.read;
+    location.hash = 'story';
+  });
+
+  return {
+    render,
+    enter() {
+      // Start on the first door that is still closed
+      const k = GATES.findIndex((g, i) => stateOf(i) === 'active');
+      sel = k === -1 ? 2 : k;
+      render();
+    },
+    hub() {
+      $$('#hubPips span').forEach((el, k) => el.classList.toggle('open', !!state.quest[GATES[k].id]));
+      $('#hubTower').innerHTML = (state.quest.g3 ? art.beam() : art.storm());
+    }
+  };
+})();
+
+
+/* =====================================================================
+   14. ROUTER — #home, #story, #quest, #detective, #logic, #hunt, #escape
+   ===================================================================== */
+
+const SCREENS = ['home', 'story', 'quest', 'detective', 'logic', 'hunt', 'escape'];
+let built = { detective: false, logic: false, hunt: false };
+
+function route() {
+  // First visit: the story plays before anything else
+  if (!location.hash && !state.seenStory) {
+    try { location.replace('#story'); return; } catch (e) { location.hash = 'story'; return; }
+  }
+  const id = SCREENS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  SCREENS.forEach((s) => ($('#' + s).hidden = s !== id));
+  closeResult();
+  scrollTo(0, 0);
+
+  // Pause whatever isn't visible so the page stays light
+  id === 'home' ? Neural.play() : Neural.pause();
+  id === 'escape' ? Escape.play() : Escape.pause();
+  if (id !== 'hunt') { Hunt.running = false; cancelAnimationFrame(Hunt.timer); }
+
+  // Build each mode the first time it is opened
+  if (id === 'detective' && !built.detective) { detReset(); built.detective = true; }
+  if (id === 'logic' && !built.logic) { labStart(); built.logic = true; }
+  if (id === 'hunt') huntReset();
+  if (id === 'story') Story.show();
+  if (id === 'quest') Quest.enter();
+  if (id === 'home') Quest.hub();
+}
+
+addEventListener('hashchange', route);
+renderHUD();
+route();
+}
+</script>
+</body>
+</html>
