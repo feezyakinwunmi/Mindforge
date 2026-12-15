@@ -23,6 +23,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Older iPhones (Safari 14 and below) don't know aspect-ratio: give boxes their height another way */
+@supports not (aspect-ratio:1){
+  .brain{height:0;padding-bottom:80%}
+  .lights button{height:0;padding:0 0 100%}
+  .seq span{height:clamp(52px,9vw,76px)}
+}
+
 </style>
 </head>
 <body>
@@ -31,7 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer}
      TOP BAR — logo, rank, XP bar, sound toggle. Shared by every screen.
      ====================================================================== -->
 <style>
-.top{position:sticky;top:0;z-index:30;background:rgba(12,43,51,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:30;background:rgba(12,43,51,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 20px Syne,sans-serif}
 .logo svg{width:32px;height:32px}
@@ -69,7 +76,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero p{font-size:17px;color:var(--mute);max-width:46ch;margin:18px 0 26px}
 .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
 .brain{position:relative;aspect-ratio:1.25;border-radius:28px;background:radial-gradient(circle at 50% 45%,#164a58,#0c2b33 70%);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
-.brain canvas{position:absolute;inset:0;width:100%;height:100%}
+.brain canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .brain .chip{position:absolute;padding:8px 14px;border-radius:999px;background:rgba(12,43,51,.8);font-size:14px;font-weight:700;box-shadow:inset 0 0 0 1px var(--line);animation:bob 5s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px)}}
 .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:20px 0 40px}
@@ -241,7 +248,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ev{position:relative;display:flex;flex-direction:column;border:0;border-radius:18px;background:var(--bg2);padding:0;text-align:left;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .ev svg{display:block;width:100%;height:auto;aspect-ratio:16/10;background:#0a2128}
-.ev .evb{padding:12px 14px 16px}
+.ev .evb{position:relative;padding:12px 14px 16px}
 .ev h4{margin:0 0 4px;font:700 17px Syne}
 .ev small{color:var(--coral);font-weight:700}
 .ev p{margin:6px 0 0;font-size:15px;color:var(--mute)}
@@ -249,7 +256,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .evcard{width:min(100%,760px)}
 .evcard svg{display:block;width:100%;height:auto;border-radius:16px;margin-bottom:14px}
 .evcard h3{font-size:clamp(24px,3.4vw,32px)}
-.ev .cover{position:absolute;inset:0;display:grid;place-items:center;background:repeating-linear-gradient(-45deg,#14414e 0 14px,#123a46 14px 28px);font-weight:700;transition:clip-path .6s cubic-bezier(.2,.8,.2,1);clip-path:inset(0)}
+.ev .cover{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;background:repeating-linear-gradient(-45deg,#14414e 0 14px,#123a46 14px 28px);font-weight:700;transition:clip-path .6s cubic-bezier(.2,.8,.2,1);clip-path:inset(0)}
 .ev.seen .cover{clip-path:inset(0 0 100% 0)}
 .accuse{margin-top:32px;display:grid;gap:16px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -359,7 +366,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .finds span.got{opacity:.35;text-decoration:line-through}
 .scene{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.4)}
 .scene svg{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
-.scene .start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:rgba(8,24,28,.72);text-align:center;padding:20px}
+.scene .start{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;align-content:center;gap:14px;background:rgba(8,24,28,.72);text-align:center;padding:20px}
 .scene .start h3{font-size:clamp(26px,4vw,40px)}
 .found-ring{fill:none;stroke:var(--lime);stroke-width:5;animation:ring .7s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes ring{from{r:4;opacity:1}to{r:40;opacity:.9}}
@@ -398,7 +405,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .esc canvas:active{cursor:grabbing}
 .esc .hudl,.esc .hudr{position:absolute;top:14px;display:flex;gap:8px;align-items:center}
 .esc .hudl{left:14px}.esc .hudr{right:14px}
-.pill{padding:8px 14px;border-radius:999px;background:rgba(5,8,10,.7);backdrop-filter:blur(6px);font-weight:700;font-size:14px}
+.pill{padding:8px 14px;border-radius:999px;background:rgba(5,8,10,.7);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-weight:700;font-size:14px}
 .inv{display:flex;gap:6px}
 .inv span{width:40px;height:40px;border-radius:12px;background:rgba(5,8,10,.7);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .inv span svg{width:26px;height:26px}
@@ -409,7 +416,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .msg{position:absolute;left:50%;bottom:16px;transform:translate(-50%,20px);width:min(92%,520px);padding:16px 18px;border-radius:16px;background:rgba(241,233,214,.96);color:#14110f;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s cubic-bezier(.2,.8,.2,1)}
 .msg.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .msg b{display:block;font:800 18px Syne;margin-bottom:4px}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:24px;background:rgba(5,8,10,.72)}
+.overlay{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:24px;background:rgba(5,8,10,.72)}
 .overlay h3{font-size:clamp(28px,4vw,44px)}
 .keypad{background:#1a1d20;border-radius:22px;padding:18px;width:min(92vw,300px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .keypad .scr{height:58px;border-radius:12px;background:#0d2a22;color:#7dffb5;font:800 34px Syne;letter-spacing:.3em;display:grid;place-items:center;margin-bottom:12px}
@@ -578,7 +585,7 @@ button{font:inherit;color:inherit;cursor:pointer}
      RESULT + LESSON MODAL (shared by every mode)
      ====================================================================== -->
 <style>
-.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(5,15,18,.78);backdrop-filter:blur(6px)}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(5,15,18,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .modal[hidden]{display:none}
 .card{width:min(100%,560px);max-height:92vh;overflow:auto;background:var(--bg2);border-radius:26px;padding:28px;box-shadow:inset 0 0 0 1px var(--line);animation:rise .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{transform:translateY(30px) scale(.96);opacity:0}}
@@ -657,6 +664,12 @@ function seeded(seed) {
 const fmtTime = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Older iPhones (before iOS 13.4) have no ResizeObserver: fall back to the window resize event
+const RO = window.ResizeObserver || class {
+  constructor(cb) { this.cb = cb; }
+  observe() { const run = () => this.cb([]); addEventListener('resize', run); setTimeout(run, 0); }
+};
 
 
 /* =====================================================================
@@ -824,7 +837,7 @@ const Neural = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!playing) draw(0);
   }
-  new ResizeObserver(size).observe(canvas);
+  new RO(size).observe(canvas);
 
   canvas.parentElement.addEventListener('pointermove', (e) => {
     const r = canvas.getBoundingClientRect();
@@ -1086,8 +1099,8 @@ function detRender() {
   $('#evidence').innerHTML = CASE.evidence.map((e) => `
     <button class="ev" data-ev="${e.id}">
       <svg viewBox="0 0 400 250" aria-hidden="true">${EVART[e.id]()}</svg>
-      <div class="evb"><small>${e.where}</small><h4>${e.title}</h4><p>${e.text}</p><span class="zoom">Tap to see it bigger</span></div>
-      <span class="cover">Tap to examine</span>
+      <div class="evb"><small>${e.where}</small><h4>${e.title}</h4><p>${e.text}</p><span class="zoom">Tap to see it bigger</span>
+        <span class="cover">Tap to examine</span></div>
     </button>`).join('');
 
   $('#pickSus').innerHTML = CASE.suspects.map((s) => `<button data-ps="${s.id}" aria-pressed="false">${s.name}</button>`).join('');
@@ -1983,7 +1996,7 @@ const Escape = (() => {
 
     build();
     bind();
-    new ResizeObserver(resize).observe(host);
+    new RO(resize).observe(host);
     resize();
     ready = true;
     return true;
