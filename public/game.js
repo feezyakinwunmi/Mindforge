@@ -1678,4 +1678,5 @@ const begin = () => {
   if (hot && hot.ready) hot.ready(d => ready(d)); else ready(hot && hot.data);
 };
 
-loadBuilding().then(begin).catch(loadingFailed);
+if (has3D()) loadBuilding().then(begin).catch(loadingFailed);
+else no3D();
