@@ -1,0 +1,156 @@
+@font-face { font-family: Overpass; src: url(assets/fonts/overpass-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: Overpass; src: url(assets/fonts/overpass-800.woff2) format('woff2'); font-weight: 800; font-display: swap; }
+
+/* ------------------------------------------------------------------
+   LOOK: a mystery game. Small dark cards at the bottom centre, a
+   typewriter face for titles and found papers, a quiet book face for
+   everything else. The room always stays visible.
+   ------------------------------------------------------------------ */
+@font-face { font-family: Elite; src: url(assets/fonts/special-elite.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Book; src: url(assets/fonts/spectral.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: Book; src: url(assets/fonts/spectral-italic.woff2) format('woff2'); font-weight: 500; font-style: italic; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --t: 1;                          /* text size, changed in the menu */
+  --side: 74px;
+  --dark: #0b0a0fe8; --edge: #b98a5a66; --bone: #e9dfcd; --dim: #a89c8a; --ember: #e39a4e;
+  --title: Elite, "Courier New", monospace;
+  --book: Book, Georgia, "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { background: #07070c; color: var(--bone); font: 500 15px/1.4 var(--book); overflow: hidden; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+#stage { position: fixed; inset: 0; touch-action: none; }
+#stage canvas { display: block; touch-action: none; }
+#edge { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, #0000 50%, #000b 100%), linear-gradient(#0000 68%, #000a 100%); }
+
+/* ---------------- top bar ---------------- */
+#top { position: fixed; top: 8px; left: 10px; right: 10px; display: flex; gap: 6px; align-items: center; pointer-events: none; font-family: var(--title); }
+#top > * { pointer-events: auto; }
+#clock { margin-right: auto; padding: 8px 4px; font-size: 16px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000; }
+#top button { min-height: 44px; padding: 4px 13px 0; border: 1px solid var(--edge); border-radius: 3px; background: #0b0a0fb8; font-size: 14px; }
+
+/* ---------------- items: small slots down the left side ---------------- */
+#side { position: fixed; left: 8px; top: 58px; bottom: 10px; width: var(--side); display: flex; flex-direction: column; pointer-events: none; }
+#side h2 { margin: 0 0 4px; font: 14px/1.3 var(--title); text-align: center; text-shadow: 0 1px 4px #000; }
+#items { overflow-y: auto; display: grid; grid-auto-rows: max-content; gap: 5px; align-content: start; pointer-events: auto; scrollbar-width: none; }
+#items::-webkit-scrollbar { display: none; }
+#items button { display: grid; justify-items: center; gap: 1px; width: 100%; min-height: 58px; padding: 5px 2px 4px; border: 1px solid var(--edge); border-radius: 3px; background: #14121ad9; font-size: 13px; line-height: 1.05; text-align: center; }
+#items svg { width: 32px; height: 32px; filter: drop-shadow(0 0 1px #fff7); }
+#items button[aria-pressed="true"] { border-color: var(--ember); background: #4a2c14ee; box-shadow: 0 0 12px #e39a4e66; }
+#items small { display: none; }          /* spoken by screen readers through the label */
+#items .used { background: #0b0a0f99; color: var(--dim); border-style: dashed; }
+#items .used svg { opacity: .35; filter: grayscale(1); }
+#items .used span { text-decoration: line-through; }
+#items .new { animation: found 1.2s ease-out 2; }
+@keyframes found { 0%, 100% { box-shadow: 0 0 0 0 #e39a4e00; } 35% { box-shadow: 0 0 16px 3px #e39a4e; } }
+
+/* ---------------- spoken line, bottom centre ---------------- */
+#low { position: fixed; left: 0; right: 0; bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; justify-items: center; pointer-events: none; }
+#say { margin: 0; width: fit-content; max-width: min(400px, calc(100% - 2 * var(--side) - 28px)); padding: 7px 15px 6px; border: 1px solid var(--edge); border-radius: 3px; background: var(--dark); text-align: center; text-wrap: balance; font-style: italic; font-size: calc(15px * var(--t)); line-height: 1.35; pointer-events: auto; cursor: pointer; }
+#say span { opacity: 0; animation: word .35s ease-out forwards; }
+@keyframes word { from { opacity: 0; } to { opacity: 1; } }
+#torch { min-height: 44px; padding: 4px 12px 0; border-radius: 3px; }
+#torch.uv { border-color: #9a78ff; background: #2a1266e0; box-shadow: 0 0 14px #6c3bff88; }
+.carding #low { visibility: hidden; }
+
+/* ---------------- cards, bottom centre ---------------- */
+#veil { position: fixed; inset: 0; display: grid; align-items: end; justify-items: center; padding: 60px 10px 12px; background: linear-gradient(#0000 35%, #0009 100%); }
+#card { position: relative; width: min(350px, 100%); max-height: min(100%, 470px); overflow-y: auto; padding: 13px 16px 14px; border: 1px solid var(--edge); border-radius: 4px; background: var(--dark); box-shadow: 0 0 40px #000c, inset 0 0 50px #0008; font-size: calc(15px * var(--t)); line-height: 1.4; outline: none; animation: rise .22s ease-out; scrollbar-width: thin; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+#card h2 { margin: 0 38px 5px 0; font: 1.12em/1.25 var(--title); color: var(--ember); }
+#card p { margin: 4px 0 8px; }
+#card p:empty { display: none; }
+#card .aside, #card #out { font-style: italic; color: var(--ember); }
+#leave { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--dim); }
+#card .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+#card .row button, #card .pad button, #card .dials button { min-height: 44px; padding: 4px 10px 0; border: 1px solid var(--edge); border-radius: 3px; background: #1c1822; font-family: var(--title); font-size: .95em; flex: 1 1 auto; }
+#card button.main { background: #5b2a16; border-color: #c5743a; }
+#card button[aria-pressed="true"] { background: var(--ember); border-color: var(--ember); color: #1a0f06; }
+#card svg, #card canvas { display: block; width: 100%; height: auto; border-radius: 3px; }
+#card canvas.round { width: 220px; margin: 0 auto; border-radius: 50%; }
+.lcd { padding: 8px 10px 5px; border: 1px solid #1f4a39; border-radius: 3px; background: #06120d; color: #7ff0b6; font: 700 20px/1.3 ui-monospace, Menlo, Consolas, monospace; text-align: center; letter-spacing: 3px; min-height: 40px; }
+.lcd.small { font-size: 15px; letter-spacing: 0; min-height: 0; }
+.pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.dials { display: flex; gap: 10px; justify-content: center; margin: 6px 0; }
+.dials div { display: grid; gap: 3px; justify-items: center; }
+#card .dials button { width: 48px; flex: none; padding: 0; }
+.dials b { font: 24px/1.2 var(--title); }
+.dials small { font-size: 13px; color: var(--dim); }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff6; }
+.lamp { display: flex; align-items: center; gap: 11px; margin: 8px 0; }
+.lamp span:first-child { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+.grid { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(252px, 100%); margin: 6px auto; padding: 22px; background: linear-gradient(135deg, #7fa3b5, #b9d2de 40%, #7696a7); border-radius: 3px; font: 18px/1 var(--title); color: #12303f; }
+.grid span { aspect-ratio: 1; display: grid; place-items: center; padding-top: 3px; }
+.grid span.shut { background: #4d331e; color: #4d331e; }
+.grid span.hole { background: #dcebf2; box-shadow: inset 0 0 0 2px #4d331e; }
+.grid i { position: absolute; width: 20px; height: 20px; }
+.grid i svg { width: 20px; height: 20px; }
+.hint { padding: 8px 11px 6px; margin: 6px 0; border: 1px solid #ffffff1f; border-radius: 3px; background: #ffffff0a; }
+.paper { padding: 11px 13px 8px; margin: 7px 0; border-radius: 1px; background: linear-gradient(160deg, #d9caa9, #c4b18b); color: #2a1c10; font: .93em/1.4 var(--title); box-shadow: 0 3px 12px #000a, inset 0 0 26px #7a572744; }
+.paper p { margin: 5px 0; }
+#word { width: 100%; height: 44px; margin-top: 6px; padding: 4px 12px 0; border: 1px solid var(--edge); border-radius: 3px; background: #06050a; color: var(--bone); font: 19px var(--title); letter-spacing: 9px; text-transform: uppercase; }
+
+/* ---------------- thumb controls: stick on the left, buttons on the right ---------------- */
+#dot { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff9; pointer-events: none; transition: transform .15s, background .15s; }
+#dot.on { background: var(--ember); transform: scale(2.1); box-shadow: 0 0 9px var(--ember); }
+#stick { position: fixed; left: 14px; bottom: 16px; width: 124px; height: 124px; border: 1px solid var(--edge); border-radius: 50%; background: radial-gradient(circle, #0b0a0f55, #0b0a0fa8); touch-action: none; display: none; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border: 1px solid var(--ember); border-radius: 50%; background: #3a2414e6; }
+#hands { position: fixed; right: 12px; bottom: 16px; display: grid; gap: 9px; justify-items: end; }
+#hands button { border: 1px solid var(--edge); background: #0b0a0fb8; font: 14px/1 var(--title); }
+#use { width: 84px; height: 84px; border-radius: 50%; padding-top: 4px; opacity: .55; }
+#use.on { opacity: 1; border-color: var(--ember); background: #5b2a16e6; box-shadow: 0 0 16px #e39a4e66; }
+#torch { min-width: 84px; }
+.carding #stick, .carding #hands, .carding #dot, .title #stick, .title #hands, .title #dot, .title #tip { visibility: hidden; }
+@media (pointer: coarse) { #stick { display: block; } }
+
+/* ---------------- first-minute help and trap warning ---------------- */
+#tip, #danger { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(300px, calc(100% - 180px)); padding: 8px 13px 6px; border: 1px solid var(--edge); border-radius: 3px; background: var(--dark); text-align: center; }
+#danger { border-color: #c4452f; font-family: var(--title); }
+#danger div { height: 5px; margin-top: 6px; background: #ffffff22; }
+#danger i { display: block; height: 100%; background: #e2573d; }
+#harm { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+#harm.gas { background: radial-gradient(circle, #c9cf9a66, #aab07aee); }
+#harm.cold { background: radial-gradient(circle, #dff2ff00 25%, #dff2ffdd 100%); }
+#harm.dead { background: #1a0203; transition: opacity .5s; }
+#levels { display: grid; gap: 7px; margin: 12px 0; }
+#levels button { min-height: 52px; padding: 7px 12px 5px; border: 1px solid var(--edge); border-radius: 3px; background: #120f17d9; text-align: left; }
+#levels b { display: block; font: 1.05em/1.2 var(--title); color: var(--ember); }
+#card button#leave { background: none; }
+.field { width: 100%; height: 44px; padding: 4px 12px 0; border: 1px solid var(--edge); border-radius: 3px; background: #06050a; color: var(--bone); font: 16px var(--title); }
+#card a.wa { display: block; padding: 13px 10px 9px; margin-top: 7px; border: 1px solid #3f8a5c; border-radius: 3px; background: #123322; color: var(--bone); font-family: var(--title); text-align: center; text-decoration: none; }
+.entry { padding: 7px 0 5px; border-top: 1px solid #ffffff1f; white-space: pre-line; }
+.entry b { color: var(--ember); font-family: var(--title); font-weight: 400; }
+
+/* ---------------- title and ending: centred over a dark room ---------------- */
+.title #veil { align-items: center; background: radial-gradient(circle at center, #07070ccc 0, #07070c8c 70%); }
+.title #card { width: min(390px, 100%); padding: 20px; border: 0; background: none; box-shadow: none; text-align: center; }
+.title #card h2 { margin: 0 0 12px; font-size: 2.1em; color: var(--bone); text-shadow: 0 0 22px #e39a4e99; }
+.title #card .row { justify-content: center; margin-top: 16px; }
+
+@media (max-width: 700px) {
+  :root { --side: 66px; }
+  #side { left: 5px; bottom: 236px; }
+  #low { left: 10px; right: 10px; bottom: 170px; }
+  #say { max-width: 100%; }
+  #top button { padding: 4px 10px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #say span { opacity: 1; }
+}
+
+
+/* ---------- Mindforge name on the title screen ---------- */
+.brand {
+  margin: 0 0 6px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
