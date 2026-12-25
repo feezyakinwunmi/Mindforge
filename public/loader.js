@@ -34,7 +34,9 @@ const PICTURES = {
   bg_trees: 'assets/pictures/bg_trees.webp',
   bg_wall: 'assets/pictures/bg_wall.webp',
   bg_mango: 'assets/pictures/bg_mango.webp',
-  bg_town: 'assets/pictures/bg_town.webp'
+  bg_town: 'assets/pictures/bg_town.webp',
+  envin: 'assets/pictures/envin.jpg',
+  envout: 'assets/pictures/envout.jpg'
 };
 
 /* Filled in by loadBuilding() */
@@ -42,7 +44,7 @@ let SCENE = null;     // names, places and materials of every object
 let SHAPES = null;    // the 3D shapes themselves, compressed
 
 /* Rough size of the whole download in bytes, for the percentage */
-const TOTAL = 7968048;
+const TOTAL = 7987072;
 let received = 0;
 
 const showProgress = () => {

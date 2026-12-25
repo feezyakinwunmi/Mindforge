@@ -131,7 +131,7 @@ const begin = () => {
   const ZONES = ['office', 'yard', 'second', 'cold', 'store'];
   const MAPS = { in: 'office', out: 'yard', low: 'yard', s: 'second', c: 'cold', r: 'store' };
   const lightMaps = {};
-  for (const n in MAPS) { if (!PICTURES['lm_' + n]) continue; lightMaps[n] = picture('lm_' + n, false); lightMaps[n].anisotropy = 2; }
+  for (const n in MAPS) { lightMaps[n] = picture('lm_' + n, false); lightMaps[n].anisotropy = 2; }
 
   /* How bright the baked lamps are in every room */
   const glow = Object.fromEntries(ZONES.map(z => [z, { value: new THREE.Color(1, 1, 1) }]));
