@@ -95,9 +95,26 @@ const loadBuilding = async () => {
   SHAPES = new Uint8Array(await new Response(shapes).arrayBuffer());
 };
 
+/* A message card with one button that reloads the page */
+const stopCard = (title, text) => {
+  document.getElementById('start').innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button class="main" id="retry">Try again</button></div>`;
+  document.getElementById('retry').onclick = () => location.reload();
+};
+
+/* Can this browser draw 3D at all? */
+const has3D = () => {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch (problem) {
+    return false;
+  }
+};
+
+const no3D = () => stopCard('This browser cannot show 3D', 'Open the game in Chrome or Safari, and update your browser if it is old.');
+
 const loadingFailed = problem => {
   console.error(problem);
-  const box = document.getElementById('start');
-  box.innerHTML = '<h2>The building did not load</h2><p>Check your network, then try again.</p><div class="row"><button class="main" id="retry">Try again</button></div>';
-  document.getElementById('retry').onclick = () => location.reload();
+  if (SHAPES) stopCard('The game could not start', `Try again, or send us this message: ${String(problem.message || problem).slice(0, 160)}`);
+  else stopCard('The building did not load', 'Check your network, then try again.');
 };
