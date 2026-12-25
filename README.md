@@ -1,20 +1,30 @@
 # Mindforge
 
-A brain-training web game by Phantomire Technologies.
+Mystery and brain-training web games by Phantomire Technologies.
 
-It opens with **The Arókò**, a comic story with clues hidden in its pages, then four game modes:
+## Live now
 
-- **Detective** – The Lagoon Gallery Theft (find the broken alibi)
-- **Logic Lab** – sequence, Lights Out grid, labelled-boxes riddle
-- **Hidden Hunt** – eight objects hidden in an illustrated attic
-- **3D Escape Room** – a locked study built with Three.js
+**Night shift escape**: a first-person 3D escape room at night. Find clues, survive the old guard, and drive away.
 
-A master quest of **three doors** ties everything together. Door answers are stored only as hashes.
+Only the `public` folder goes online.
 
-## Run it
+| File | What it does |
+| --- | --- |
+| `public/index.html` | The page: buttons, side bar, cards |
+| `public/style.css` | Colours, fonts and layout |
+| `public/loader.js` | Downloads the building and shows the percentage |
+| `public/game.js` | The game itself, in numbered sections |
+| `public/assets` | Pictures, light maps, fonts and the 3D building |
+| `public/vendor` | three.js (3D engine) and fflate (unzipper) |
 
-It is one static file. Open `index.html` in a browser, or deploy the folder as a static site (Vercel needs no build step).
+## Coming later
 
-## Structure
+`later/first-games.html` holds the first Mindforge games: The Arókò story, Detective, Logic Lab, Hidden Hunt and the study escape room. It is kept here but is not online.
 
-Everything lives in `index.html`, split into commented sections: styles per screen, the HTML for each screen, and one script at the end (helpers, saved progress, sound, each game mode, the story, the doors and the router).
+## Run it on your computer
+
+```
+npx serve public
+```
+
+There is no build step.
