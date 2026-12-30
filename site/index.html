@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kampe car hire</title>
+  <meta name="claude:search" content="A sample website for a car hire company with a 3D showroom. Visitors tap one of five cars, spin it around, change its colour, choose days and a driver, see the total price in naira and prepare a WhatsApp booking message. Deep red showroom, white pages. Also called a car rental template, 3D car configurator or vehicle hire landing page.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pick a car in 3D, see the price and book it on WhatsApp.">
+
+  <!-- the picture and words WhatsApp shows when someone sends the link -->
+  <meta property="og:title" content="Kampe Car Hire">
+  <meta property="og:description" content="Walk around the cars in 3D, see the price and book.">
+  <meta property="og:image" content="https://kampe-car-hire.vercel.app/share.jpg">
+  <meta property="og:url" content="https://kampe-car-hire.vercel.app/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- ============================ 1. SHOWROOM ============================ -->
+  <section id="showroom" data-mode="row">
+    <div id="stage" role="img" aria-label="Five cars parked in a red showroom"></div>
+
+    <header>
+      <a class="brand" href="#showroom" data-fill="name"></a>
+      <nav aria-label="Main">
+        <a href="#fleet">Cars</a>
+        <a href="#services">Services</a>
+        <a href="#how">How it works</a>
+      </nav>
+      <a class="button light" href="#book">Book a car</a>
+    </header>
+
+    <div class="intro">
+      <h1>Pick a car. We bring it to you.</h1>
+      <p>Saloons, SUVs and minibuses in <span data-fill="city"></span>, with or without a driver. Tap one to walk around it.</p>
+    </div>
+
+    <p id="wait" role="status"><span>Bringing the cars in</span><i><b></b></i></p>
+    <button id="tag" type="button" tabindex="-1" aria-hidden="true"></button>
+
+    <div class="picker">
+      <button id="prev" type="button" aria-label="Previous car"></button>
+      <button id="open" type="button"><strong></strong><span></span></button>
+      <button id="next" type="button" aria-label="Next car"></button>
+    </div>
+
+    <!-- one car, seen up close -->
+    <button id="back" type="button">All cars</button>
+    <div id="views" role="group" aria-label="Look at the car from"></div>
+
+    <aside id="panel" aria-live="polite">
+      <h2 id="p-name"></h2>
+      <p id="p-short"></p>
+      <ul id="p-specs"></ul>
+
+      <fieldset>
+        <legend>Colour</legend>
+        <div id="p-colours"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Driver</legend>
+        <div class="switch">
+          <label><input type="radio" name="driver" value="yes" id="driver-yes" checked><span>With a driver</span></label>
+          <label><input type="radio" name="driver" value="no" id="driver-no"><span>I'll drive</span></label>
+        </div>
+        <p id="p-note"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Trip</legend>
+        <div class="switch">
+          <label><input type="radio" name="trip" value="in" id="trip-in" checked><span>In <b data-fill="city"></b></span></label>
+          <label><input type="radio" name="trip" value="out" id="trip-out"><span>Outside <b data-fill="city"></b></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Days</legend>
+        <div class="days">
+          <button type="button" id="less" aria-label="One day less">−</button>
+          <output id="p-days">1</output>
+          <button type="button" id="more" aria-label="One day more">+</button>
+        </div>
+      </fieldset>
+
+      <div class="total">
+        <p><strong id="p-total"></strong> <span id="p-sum"></span></p>
+        <button class="button" id="choose" type="button">Book this car</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ============================ 2. CARS ============================ -->
+  <section id="fleet" class="band">
+    <h2>Five cars, one price a day</h2>
+    <p class="lead">The price covers the car, insurance and servicing. A driver is <b data-fill="driver"></b> a day.</p>
+    <div id="cars"></div>
+    <p class="sample">Sample cars and prices.</p>
+  </section>
+
+  <!-- ============================ 3. SERVICES ============================ -->
+  <section id="services" class="band red">
+    <h2>What people hire us for</h2>
+    <ul id="jobs"></ul>
+  </section>
+
+  <!-- ============================ 4. HOW IT WORKS ============================ -->
+  <section id="how" class="band">
+    <h2>From here to your gate in three steps</h2>
+    <ol>
+      <li><h3>Choose</h3><p>Pick the car, the days and whether you want a driver. You see the full price before you ask for anything.</p></li>
+      <li><h3>Confirm</h3><p>Send the booking on WhatsApp. We check the car is free and send the payment details.</p></li>
+      <li><h3>Ride</h3><p>The car comes to your address washed and fuelled. At the end we pick it up again.</p></li>
+    </ol>
+  </section>
+
+  <!-- ============================ 5. BOOKING ============================ -->
+  <section id="book" class="band tint">
+    <div>
+      <h2>Book a car</h2>
+      <p class="lead">Fill this in and your booking message is ready to send.</p>
+      <dl>
+        <dt>Call</dt><dd data-fill="phone"></dd>
+        <dt>Email</dt><dd data-fill="email"></dd>
+        <dt>Office</dt><dd data-fill="address"></dd>
+        <dt>Open</dt><dd data-fill="hours"></dd>
+      </dl>
+    </div>
+    <form id="form" novalidate>
+      <label for="f-name">Your name<input id="f-name" autocomplete="name" required></label>
+      <label for="f-car">Car<select id="f-car"></select></label>
+      <label for="f-date">First day<input id="f-date" type="date" required></label>
+      <label for="f-days">Days<input id="f-days" type="number" min="1" max="60" value="1" inputmode="numeric" required></label>
+      <label for="f-driver">Driver<select id="f-driver"><option value="yes">With a driver</option><option value="no">I'll drive</option></select></label>
+      <label for="f-trip">Trip<select id="f-trip"><option value="in">In the city</option><option value="out">Outside the city</option></select></label>
+      <label for="f-place" class="wide">Where should we bring it?<input id="f-place" autocomplete="street-address" placeholder="Street and area" required></label>
+      <p id="f-total" class="wide"></p>
+      <button class="button wide" type="submit">Prepare my message</button>
+      <p id="f-error" class="wide" role="alert"></p>
+      <div id="ready" class="wide" hidden>
+        <pre id="message"></pre>
+        <p><a class="button" id="send" target="_blank" rel="noopener">Open WhatsApp</a> <button class="button plain" id="copy" type="button">Copy message</button></p>
+        <p class="sample">This is a sample site, so the number is not a real one.</p>
+      </div>
+    </form>
+  </section>
+
+  <footer class="band red">
+    <p class="brand" data-fill="name"></p>
+    <p data-fill="address"></p>
+    <p class="sample">Sample website. The business, cars, prices and contacts are made up.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="page.js"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="showroom.js"></script>
+
+  <!-- keeps what a visitor typed if the page is updated while it is open -->
+  <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
