@@ -1,4 +1,4 @@
-/* Everything on the page except the 3D: words, prices, the booking form. */
+/* Everything on the page except the showroom: words, prices, the booking form. */
 {
   const B = window.BUSINESS, CARS = window.CARS;
   const $ = (id) => document.getElementById(id);
@@ -7,6 +7,9 @@
 
   /* ---------- Business details from config.js ---------- */
   document.documentElement.style.setProperty('--main', B.colour);
+  // --glow: the same colour at full strength, for the light on the showroom wall
+  const rgb = [1, 3, 5].map((i) => parseInt(B.colour.slice(i, i + 2), 16));
+  document.documentElement.style.setProperty('--glow', `rgb(${rgb.map((v) => Math.round((v / Math.max(...rgb)) * 225 + 12)).join(' ')})`);
   document.title = B.fullName;
   const fill = { ...B, driver: naira(B.driverPerDay) };
   document.querySelectorAll('[data-fill]').forEach((e) => (e.textContent = fill[e.dataset.fill]));
@@ -25,9 +28,9 @@
   const make = (tag, text, name) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: name ?? '' });
   for (const car of CARS) {
     const card = make('article'), row = make('div', '', 'row'), cost = make('p');
-    const img = Object.assign(new Image(900, 507), { src: `photos/${car.model}.webp`, alt: car.name, loading: 'lazy' });
-    const go = Object.assign(make('button', 'See it in 3D', 'button'), { type: 'button' });
-    go.setAttribute('aria-label', `See the ${car.name.toLowerCase()} in 3D`);
+    const img = Object.assign(new Image(960, 540), { src: `photos/${car.model}.webp`, alt: car.name, loading: 'lazy' });
+    const go = Object.assign(make('button', 'See the car', 'button'), { type: 'button' });
+    go.setAttribute('aria-label', `See the ${car.name}`);
     go.onclick = () => window.showroom?.open(CARS.indexOf(car));
     cost.append(make('strong', naira(car.price)), make('span', `a day, ${car.seats} seats`));
     row.append(cost, go);
@@ -57,18 +60,6 @@
       const li = make('li');
       li.append(make('b', a), make('span', b));
       return li;
-    }));
-    $('p-colours').replaceChildren(...car.colours.map(([name, hex], i) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button', title: name });
-      b.style.setProperty('--c', hex);
-      b.setAttribute('aria-label', name);
-      b.setAttribute('aria-pressed', i === (car.colour ?? 0));
-      b.onclick = () => {
-        car.colour = i;
-        window.showroom?.paint(CARS.indexOf(car), hex);
-        [...$('p-colours').children].forEach((c, k) => c.setAttribute('aria-pressed', k === i));
-      };
-      return b;
     }));
     $('driver-no').disabled = !car.selfDrive;
     if (!car.selfDrive) order.driver = true;
@@ -159,25 +150,6 @@
     }
     setTimeout(() => ($('copy').textContent = 'Copy message'), 2500);
   };
-
-  /* ---------- Phones that can't show the 3D ----------
-     They get a photo in the showroom, and the car buttons go to the booking form. */
-  window.noShowroom = () => {
-    if (document.body.classList.contains('flat')) return;
-    document.body.classList.add('flat');
-    const photo = Object.assign(new Image(), { src: `photos/${CARS[2].model}.webp`, alt: CARS[2].name });
-    $('stage').replaceChildren(photo);
-    [...$('cars').querySelectorAll('button')].forEach((b, i) => {
-      b.textContent = 'Book';
-      b.setAttribute('aria-label', `Book the ${CARS[i].name.toLowerCase()}`);
-      b.onclick = () => {
-        $('f-car').value = CARS[i].id;
-        drawForm();
-        $('book').scrollIntoView();
-      };
-    });
-  };
-  if (!HTMLScriptElement.supports?.('importmap')) window.noShowroom(); // older than iOS 16.4
 
   drawPanel();
   drawForm();

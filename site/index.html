@@ -3,16 +3,8 @@
 <head>
   <meta charset="utf-8">
   <title>Kampe car hire</title>
-  <meta name="claude:search" content="A sample website for a car hire company with a 3D showroom. Visitors tap one of five cars, spin it around, change its colour, choose days and a driver, see the total price in naira and prepare a WhatsApp booking message. Deep red showroom, white pages. Also called a car rental template, 3D car configurator or vehicle hire landing page.">
+  <meta name="claude:search" content="A sample website for a car hire company with a photographic showroom. Visitors tap one of five parked cars, turn it all the way round, choose days and a driver, see the total price in naira and prepare a WhatsApp booking message. Dark room with a deep red wall, white pages below. Also called a car rental template or vehicle hire landing page.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Pick a car in 3D, see the price and book it on WhatsApp.">
-
-  <!-- the picture and words WhatsApp shows when someone sends the link -->
-  <meta property="og:title" content="Kampe Car Hire">
-  <meta property="og:description" content="Walk around the cars in 3D, see the price and book.">
-  <meta property="og:image" content="https://kampe-car-hire.vercel.app/share.jpg">
-  <meta property="og:url" content="https://kampe-car-hire.vercel.app/">
-  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -20,7 +12,21 @@
 <body>
   <!-- ============================ 1. SHOWROOM ============================ -->
   <section id="showroom" data-mode="row">
-    <div id="stage" role="img" aria-label="Five cars parked in a red showroom"></div>
+
+    <!-- the room: one wide photo, a layer that paints the wall in the brand colour, the sign, and a button on every car -->
+    <div id="stage">
+      <div id="scene">
+        <img id="room" src="photos/room.webp" width="2600" height="1560" alt="Five cars parked in a showroom" fetchpriority="high" draggable="false">
+        <div id="paint" aria-hidden="true"></div>
+        <p id="sign" data-fill="name" aria-hidden="true"></p>
+      </div>
+    </div>
+
+    <!-- one car, turning: showroom.js draws the photos here -->
+    <div id="turn">
+      <canvas id="photo" width="1040" height="650" role="img" aria-label="The car, drag to turn it"></canvas>
+      <p id="hint">Drag to turn the car</p>
+    </div>
 
     <header>
       <a class="brand" href="#showroom" data-fill="name"></a>
@@ -34,11 +40,9 @@
 
     <div class="intro">
       <h1>Pick a car. We bring it to you.</h1>
-      <p>Saloons, SUVs and minibuses in <span data-fill="city"></span>, with or without a driver. Tap one to walk around it.</p>
+      <p>Saloons, SUVs and minibuses in <span data-fill="city"></span>, with or without a driver. Tap one to turn it around.</p>
     </div>
 
-    <p id="wait" role="status"><span>Bringing the cars in</span><i><b></b></i></p>
-    <button id="tag" type="button" tabindex="-1" aria-hidden="true"></button>
 
     <div class="picker">
       <button id="prev" type="button" aria-label="Previous car"></button>
@@ -55,10 +59,6 @@
       <p id="p-short"></p>
       <ul id="p-specs"></ul>
 
-      <fieldset>
-        <legend>Colour</legend>
-        <div id="p-colours"></div>
-      </fieldset>
       <fieldset>
         <legend>Driver</legend>
         <div class="switch">
@@ -153,13 +153,7 @@
 
   <script src="config.js"></script>
   <script src="page.js"></script>
-  <script type="importmap">
-    { "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
-    } }
-  </script>
-  <script type="module" src="showroom.js"></script>
+  <script src="showroom.js"></script>
 
   <!-- keeps what a visitor typed if the page is updated while it is open -->
   <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

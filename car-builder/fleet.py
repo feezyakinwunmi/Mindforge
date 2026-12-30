@@ -20,12 +20,18 @@ def sample(points, ys):
     return np.stack(out, -1)
 
 
-def cage(ys, lines, nose, tail):
+def cage(ys, lines, nose, tail, bonnet=None, pinch=.016):
     """Rows for Car(): top centre, inner, rail, belt, shoulder, waist, sill, corner, inner, inner, centre.
     nose, tail: how far each of the 11 points of the last ring sits back from the end (y), so the ends curve."""
     ys = np.array(ys, float)
     top, rail, belt, shoulder, waist, sill, corner = (sample(lines[k], ys) for k in ('top', 'rail', 'belt', 'shoulder', 'waist', 'sill', 'corner'))
     inner = np.stack([rail[:, 0] * .55, top[:, 1] * .72 + rail[:, 1] * .28], -1)
+    # raised creases on the bonnet, and doors drawn in a little between the wheels
+    if bonnet:
+        t = np.clip((ys - bonnet[0]) / (bonnet[1] - bonnet[0]), 0, 1)
+        inner[:, 1] += .016 * np.sin(t * math.pi) ** .6
+        top[:, 1] -= .008 * np.sin(t * math.pi) ** .6
+    waist[:, 0] -= pinch * np.exp(-((ys + .05) / .85) ** 4)
     f1 = corner * (.66, 1) + (0, -.006)
     f2 = corner * (.33, 1) + (0, -.008)
     f3 = corner * (0, 1) + (0, -.008)
@@ -81,12 +87,12 @@ def saloon(name='saloon', executive=False):
         corner=[(-2.44, .740, .310), (-2.30, .795, .275), (-2.02, .830, .245), (-1.41, .850, .205), (-.62, .856, .185), (.94, .856, .185), (1.50, .856, .190), (1.86, .850, .195), (2.16, .815, .205), (2.36, .755, .222)]))
     nose = [-.02, -.035, -.085, -.200, -.190, -.150, -.130, -.170, -.070, -.010, 0]
     tail = [.00, .010, .040, .120, .110, .080, .070, .140, .080, .045, .04]
-    car = Car(ys, cage(ys, lines, nose, tail), crease=[('row', 2, .25), ('row', 3, .35), ('row', 4, .55), ('row', 5, .35), ('row', 6, .55)])
+    car = Car(ys, cage(ys, lines, nose, tail, (float(q.y(.90)), float(q.y(2.45)))), crease=[('row', 1, .45), ('row', 2, .25), ('row', 3, .35), ('row', 4, .55), ('row', 5, .35), ('row', 6, .55)])
 
-    F, B_, R = float(q.y(1.41)), float(q.y(-1.41)), .350 if executive else .338
+    F, B_, R = float(q.y(1.41)), float(q.y(-1.41)), .364 if executive else .352
     for y in (F, B_):
-        car.arch(y, R, R + .030)
-        wheel(car, float(q.x(.905)), y, R, rim=.255 if executive else .235, spokes=10 if executive else 5, style='wide' if executive else 'fork')
+        car.arch(y, R, R + .021)
+        wheel(car, float(q.x(.916)), y, R, .235, rim=.278 if executive else .262, spokes=10 if executive else 5, style='wide' if executive else 'fork')
 
     # glass
     car.window('top', q.top([(0, .925), (.665, .925), (.545, .235), (0, .235)]), .05, only=lambda V: V[:, 2] > .9)
@@ -136,8 +142,8 @@ def saloon(name='saloon', executive=False):
     car.pocket('back', q.front([(0, .325), (.560, .335), (.590, .420), (0, .420)]), .015, .04)
     number_plate(car, float(q.z(.760)), 'back')
     car.add('red', car.cut('back', q.front([(.600, .52), (.720, .52), (.720, .548), (.600, .548)]), .01))
-    if executive:
-        for x in (.40, .47):
+    if True:
+        for x in ((.40, .47) if executive else (.47,)):
             car.strip('back', q.front([(x - .03, .375), (x + .03, .375)]), .045, 'chrome', .006, .05, 8)
 
     # shut lines
@@ -153,6 +159,8 @@ def saloon(name='saloon', executive=False):
     for y, z in ((-.180, .815), (-1.045, .835)):
         door_pull(car, float(q.y(y)), float(q.z(z)), mat='chrome' if executive else 'paint')
     cabin(car, float(q.y(.78)), .94, [(float(q.y(.02)), .56, (.37,), .50), (float(q.y(-.74)), .56, (0, .44), .45)], back=float(q.y(-1.25)))
+    badge(car, float(q.z(.600 if executive else .648)), float(q.z(.985)) - .02)
+    fin(car, float(q.y(-.92)))
     return car.build(name)
 
 
@@ -170,11 +178,11 @@ def suv(name='suv', large=False):
         corner=[(-2.32, .790, .350), (-2.27, .830, .325), (-2.06, .865, .295), (-1.36, .885, .265), (-.25, .885, .250), (.98, .885, .250), (1.54, .885, .258), (1.86, .870, .270), (2.10, .835, .290), (2.27, .770, .315)]))
     nose = [-.01, -.020, -.060, -.170, -.165, -.130, -.115, -.150, -.060, -.010, 0]
     tail = [.00, .004, .015, .075, .075, .060, .050, .100, .060, .035, .03]
-    car = Car(ys, cage(ys, lines, nose, tail), crease=[('row', 2, .35), ('row', 3, .40), ('row', 4, .60), ('row', 5, .40), ('row', 6, .55), ('ring', 2, .1)])
-    F, B_, R = float(q.y(1.36)), float(q.y(-1.36)), .395 if large else .370
+    car = Car(ys, cage(ys, lines, nose, tail, (float(q.y(.95)), float(q.y(2.35)))), crease=[('row', 1, .45), ('row', 2, .35), ('row', 3, .40), ('row', 4, .60), ('row', 5, .40), ('row', 6, .55), ('ring', 2, .1)])
+    F, B_, R = float(q.y(1.36)), float(q.y(-1.36)), .412 if large else .388
     for y in (F, B_):
-        car.arch(y, R, R + .040)
-        wheel(car, float(q.x(.930)), y, R, .24, rim=.268 if large else .252, spokes=6 if large else 5, style='fork' if large else 'wide')
+        car.arch(y, R, R + .026)
+        wheel(car, float(q.x(.940)), y, R, .25, rim=.300 if large else .280, spokes=6 if large else 5, style='fork' if large else 'wide')
 
     # glass
     car.window('top', q.top([(0, .955), (.715, .955), (.610, .175), (0, .175)]), .05, only=lambda V: V[:, 2] > q.z(1.08))
@@ -232,7 +240,7 @@ def suv(name='suv', large=False):
     # black lower body and wheel arches, roof rails
     car.lower([(-3, .52), (-2.0, .50), (-1.9, .47), (-.9, .425), (.9, .425), (1.8, .43), (1.95, .37), (3, .36)])
     for y in (F, B_):
-        trim_arch(car, y, R, R + .040, .055)
+        trim_arch(car, y, R, R + .026, .055)
     S, N = car.along('top', q.top([(.590, .02), (.585, -1.72)]), 0, 26)
     k = np.sin(np.linspace(0, math.pi, 26)) ** .35
     car.add('chrome' if large else 'trim', rod(S + N * (.006 + .042 * k)[:, None], .013))
@@ -247,7 +255,30 @@ def suv(name='suv', large=False):
     if large:
         rows.append((float(q.y(-1.45)), .84, (0, .46), .46))
     cabin(car, float(q.y(.82)), float(q.z(1.06)), rows, floor=.48, half=.74, back=float(q.y(-1.95)))
+    badge(car, float(q.z(.755)), float(q.z(1.010 if large else .955)))
+    fin(car, float(q.y(-1.70)))
     return car.build(name)
+
+
+def badge(car, front, back=None, r=.044):
+    """A plain round badge on the grille and the boot."""
+    for end, z, k in (('front', front, 1), ('back', back, .8)):
+        p, _ = car.hit(end, 0, z)
+        s = 1 if end == 'front' else -1
+        o, d = p + np.array([0, s * .004, 0]), np.array([0, s, 0.0])
+        car.add('chrome', lathe(o, d, [(r * k, -.03), (r * k, .003), (r * k * .93, .007), (r * k * .80, .004)], 40), mirror=False)
+        car.add('trim', lathe(o, d, [(r * k * .80, .003), (0, .003)], 32), mirror=False)
+        car.add('chrome', plate(o + d * .005, r * k * .22, r * k * 1.1, .006, .002), mirror=False)
+
+
+def fin(car, y):
+    """The small aerial at the back of the roof."""
+    p, _ = car.hit('top', 0, y)
+    rows = []
+    for t in np.linspace(0, 1, 6):
+        a = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+        rows.append(np.stack([np.cos(a) * .022 * (1 - t) ** .6 + 0 * a, y + np.sin(a) * .075 * (1 - t * .75) - .05 * t, 0 * a + p[2] - .006 + t * .062], -1))
+    car.add('paint', tube_sheet(np.array(rows)), mirror=False)
 
 
 def trim_arch(car, y, z, r, w):
@@ -272,10 +303,10 @@ def minibus(name='minibus'):
     nose = [0, -.010, -.050, -.150, -.150, -.115, -.100, -.130, -.050, -.010, 0]
     tail = [.00, .002, .010, .050, .055, .045, .040, .080, .050, .030, .03]
     car = Car(ys, cage(np.array(ys), lines, nose, tail), crease=[('row', 2, .30), ('row', 3, .35), ('row', 4, .50), ('row', 5, .35), ('row', 6, .50)])
-    F, B_, R = 1.66, -1.50, .345
+    F, B_, R = 1.66, -1.50, .356
     for y in (F, B_):
-        car.arch(y, R, R + .034)
-        wheel(car, .935, y, R, .215, rim=.225, spokes=8, style='wide')
+        car.arch(y, R, R + .024)
+        wheel(car, .940, y, R, .225, rim=.245, spokes=8, style='wide')
 
     # glass
     car.window('top', [(0, 2.115), (.745, 2.095), (.695, 1.215), (0, 1.215)], .06, only=lambda V: V[:, 2] > 1.2)
@@ -320,6 +351,7 @@ def minibus(name='minibus'):
     door_pull(car, .690, 1.020)
     rows = [(1.08, .92, (.42,), .52)] + [(y, .90, (.08, .60), .44) for y in (.12, -.68, -1.48)]
     cabin(car, 1.86, 1.20, rows, floor=.55, half=.80, back=-2.35, wheel_y=1.55)
+    badge(car, .868, 1.02)
     return car.build(name)
 
 
