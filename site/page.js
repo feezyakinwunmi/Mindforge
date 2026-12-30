@@ -160,6 +160,25 @@
     setTimeout(() => ($('copy').textContent = 'Copy message'), 2500);
   };
 
+  /* ---------- Phones that can't show the 3D ----------
+     They get a photo in the showroom, and the car buttons go to the booking form. */
+  window.noShowroom = () => {
+    if (document.body.classList.contains('flat')) return;
+    document.body.classList.add('flat');
+    const photo = Object.assign(new Image(), { src: `photos/${CARS[2].model}.webp`, alt: CARS[2].name });
+    $('stage').replaceChildren(photo);
+    [...$('cars').querySelectorAll('button')].forEach((b, i) => {
+      b.textContent = 'Book';
+      b.setAttribute('aria-label', `Book the ${CARS[i].name.toLowerCase()}`);
+      b.onclick = () => {
+        $('f-car').value = CARS[i].id;
+        drawForm();
+        $('book').scrollIntoView();
+      };
+    });
+  };
+  if (!HTMLScriptElement.supports?.('importmap')) window.noShowroom(); // older than iOS 16.4
+
   drawPanel();
   drawForm();
 }

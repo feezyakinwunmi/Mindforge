@@ -113,6 +113,11 @@ h1 { font-size: clamp(32px, 4.3vw, 54px); }
 #open strong { font-weight: 600; }
 #open span { color: var(--soft); font-size: 14px; }
 
+/* no 3D on this device: a photo instead */
+.flat :is(.picker, #wait, #tag) { display: none; }
+.flat #stage { display: grid; place-items: end center; padding: 0 16px 9svh; }
+.flat #stage img { width: min(880px, 100%); height: auto; }
+
 /* ---- one car */
 #back, #views, #panel { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 [data-mode="car"] :is(#back, #views, #panel) { opacity: 1; visibility: visible; transition: opacity .5s .55s; }

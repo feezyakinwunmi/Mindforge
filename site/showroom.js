@@ -26,9 +26,8 @@ let renderer;
 try {
   renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch (error) {
-  // No 3D on this device: the page below still works
-  $('wait').firstElementChild.textContent = 'This device can\'t show the 3D showroom. See the cars below.';
-  $('wait').lastElementChild.remove();
+  // No 3D on this device: page.js shows a photo instead
+  window.noShowroom();
   throw error;
 }
 renderer.toneMapping = T.ACESFilmicToneMapping;
