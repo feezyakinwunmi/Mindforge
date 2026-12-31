@@ -128,7 +128,7 @@
       use(picture) { photo = picture; },
 
       paint(view) {
-        const strip = 6;
+        const strip = 2;
 
         for (let x = 0; x < canvas.width; x += strip) {
           const side  = ((x + strip / 2) / canvas.width * 2 - 1) * view.x;
@@ -136,9 +136,10 @@
           const u     = (((0.5 + (yaw + turn) / (Math.PI * 2)) % 1) + 1) % 1;
           const reach = Math.atan(view.y * Math.cos(turn)) / Math.PI;       // how much of the height we see
           const mid   = 0.5 - pitch / Math.PI;
-          const wide  = Math.min(photo.width * 0.004, photo.width - u * photo.width);
+          const next  = Math.atan(side + strip / canvas.width * 2 * view.x);  // where the following strip starts
+          const wide  = Math.min((next - turn) / (Math.PI * 2) * photo.width, photo.width - u * photo.width);
 
-          pen.drawImage(photo, u * photo.width, (mid - reach) * photo.height, Math.max(1, wide), reach * 2 * photo.height, x, 0, strip + 1, canvas.height);
+          pen.drawImage(photo, u * photo.width, (mid - reach) * photo.height, Math.max(0.5, wide), reach * 2 * photo.height, x, 0, strip + 1, canvas.height);
         }
       },
     };
