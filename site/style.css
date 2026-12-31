@@ -1,0 +1,565 @@
+/* ==========================================================================
+   THE NATIVE, EPE  |  how everything looks
+   --------------------------------------------------------------------------
+   1. Fonts and colours     4. Look around (360 rooms)   7. Live band
+   2. Basics and buttons    5. Booking                   8. Visit and footer
+   3. The walk in           6. Menu                      9. Small screens
+   ========================================================================== */
+
+
+/* ---------- 1. Fonts and colours ---------- */
+@font-face { font-family: Forum;   src: url(fonts/forum.woff2)       format('woff2'); font-display: swap; }
+@font-face { font-family: Raleway; src: url(fonts/raleway-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Raleway; src: url(fonts/raleway-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: Raleway; src: url(fonts/raleway-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+
+:root {
+  --night:   #14110e;   /* page background            */
+  --wood:    #1f1a15;   /* raised panels              */
+  --line:    #40362c;   /* thin borders               */
+  --cream:   #f1e8da;   /* main text                  */
+  --sand:    #bfb1a0;   /* quieter text               */
+  --bronze:  #d6a571;   /* The Native's bronze, lifted for dark backgrounds */
+  --leaf:    #0e2b21;   /* the green of the live band section */
+  --taken:   #7d7268;   /* tables that are not free   */
+
+  --title: Forum, Georgia, serif;
+  --text:  Raleway, 'Segoe UI', sans-serif;
+  --ease:  cubic-bezier(.2, .8, .2, 1);
+}
+
+
+/* ---------- 2. Basics and buttons ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 64px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--cream);
+  font: 400 16px/1.6 var(--text);
+  font-variant-numeric: lining-nums;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--title);
+  font-weight: 400;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+h2 { font-size: clamp(28px, 3.4vw, 42px); }
+h3 { font-size: 22px; }
+p  { margin: 0; }
+a  { color: inherit; }
+
+img, canvas { display: block; max-width: 100%; }
+
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 2px solid var(--bronze);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.button {
+  display: inline-block;
+  padding: 12px 22px;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  background: var(--bronze);
+  color: #20160c;
+  font: 600 15px/1.3 var(--text);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.button:hover         { background: #e6bb8c; }
+.button:disabled      { background: transparent; border-color: var(--taken); color: var(--sand); cursor: default; }
+.button.line          { background: transparent; color: var(--bronze); }
+.button.line:hover    { background: rgba(214, 165, 113, .14); }
+.button.small         { padding: 9px 16px; font-size: 14px; }
+.button.wide          { width: 100%; }
+
+/* The small coloured dots that explain free and taken */
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+
+.dot.free        { background: var(--bronze); }
+.dot.taken       { background: var(--taken); }
+.dot.small-table { border: 1.5px solid var(--taken); }
+
+
+/* Top bar */
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 10px 24px;
+  transition: background .3s;
+}
+
+.top.solid { background: rgba(20, 17, 14, .94); }
+
+.brand {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.links   { display: flex; gap: 26px; }
+.links a { font-size: 15px; font-weight: 500; text-decoration: none; }
+.links a:hover { color: var(--bronze); }
+
+
+/* Says plainly that this is a proposal. Remove it when the site goes live. */
+.tag {
+  margin: 0 auto 0 -14px;
+  padding: 3px 9px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  color: var(--bronze);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+
+/* ---------- 3. The walk in ---------- */
+.walk { height: 420vh; }
+
+.walk-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: #0b0c10;
+}
+
+#walk-canvas { width: 100%; height: 100%; }
+
+.walk-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(12, 10, 8, .78), rgba(12, 10, 8, 0) 46%),
+              linear-gradient(to bottom, rgba(12, 10, 8, .5), rgba(12, 10, 8, 0) 20%);
+  pointer-events: none;
+}
+
+.walk-words,
+.walk-line {
+  position: absolute;
+  left: max(24px, calc(50vw - 566px));
+  bottom: 92px;
+  opacity: 0;
+  transition: opacity .45s, transform .7s var(--ease);
+  transform: translateY(18px);
+}
+
+.walk-words       { max-width: 560px; padding-right: 24px; }
+.walk-words h1    { font-size: clamp(36px, 5vw, 60px); }
+.walk-words p     { margin-top: 12px; font-size: 17px; }
+.walk-line        { font-family: var(--title); font-size: clamp(26px, 3vw, 38px); }
+.walk-words.on,
+.walk-line.on     { opacity: 1; transform: none; }
+
+.walk-skip {
+  position: absolute;
+  right: max(24px, calc(50vw - 566px));
+  bottom: 40px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.walk-bar {
+  position: absolute;
+  left: max(24px, calc(50vw - 566px));
+  bottom: 50px;
+  width: 170px;
+  height: 2px;
+  background: rgba(241, 232, 218, .28);
+}
+
+.walk-bar i {
+  display: block;
+  height: 100%;
+  background: var(--bronze);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+
+/* ---------- 4. Look around (360 rooms) ---------- */
+.inside {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  scroll-margin-top: -64px;      /* this section fills the screen, behind the top bar */
+  overflow: hidden;
+  background: #0b0a09;
+}
+
+#room-canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;      /* sideways drags turn the view, up and down still scrolls the page */
+}
+
+#room-canvas:active { cursor: grabbing; }
+
+.room-fade {
+  position: absolute;
+  inset: 0;
+  background: #0b0a09;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s;
+}
+
+.room-fade.on { opacity: 1; }
+
+.pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--bronze);
+  color: #20160c;
+  font: 600 14px/34px var(--text);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+  will-change: transform;
+}
+
+/* a wider invisible area, so fingers do not miss */
+.pin::before        { content: ''; position: absolute; inset: -6px; }
+.pin::after         { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 14px; background: currentColor; opacity: .7; }
+.pin:not(.door)::after { background: var(--bronze); }
+.pin.taken          { background: #5c534a; color: #efe6da; }
+.pin.taken::after   { background: #5c534a; }
+.pin.chosen         { background: var(--cream); }
+
+.pin.door {
+  padding: 0 14px;
+  background: rgba(20, 17, 14, .84);
+  color: var(--cream);
+}
+
+.pin.door::after    { display: none; }
+.pin.door:hover     { color: var(--bronze); }
+
+.room-tabs {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  display: flex;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 6px;
+  background: rgba(20, 17, 14, .84);
+  transform: translateX(-50%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.room-tabs::-webkit-scrollbar { display: none; }
+
+.room-tabs button {
+  flex: none;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cream);
+  font: 500 15px/1.3 var(--text);
+  cursor: pointer;
+}
+
+.room-tabs button[aria-pressed=true] { background: var(--bronze); color: #20160c; }
+
+.room-foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 44px 24px 20px;
+  background: linear-gradient(to top, rgba(12, 10, 8, .82), rgba(12, 10, 8, 0));
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.key { white-space: nowrap; }
+
+.key .dot + .dot, .key .taken { margin-left: 14px; }
+
+.card {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 5;
+  width: 340px;
+  border-radius: 8px;
+  background: var(--wood);
+  overflow: hidden;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, .55);
+  animation: rise .45s var(--ease);
+}
+
+@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+
+.card img     { width: 100%; height: auto; aspect-ratio: 800 / 520; object-fit: cover; }
+.card-text    { padding: 16px 20px 20px; }
+.card-area    { color: var(--bronze); font-size: 14px; font-weight: 600; }
+.card h2      { margin: 2px 0 6px; font-size: 27px; }
+.card .button { width: 100%; margin-top: 14px; }
+
+.card-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 17, 14, .82);
+  color: var(--cream);
+  font: 400 24px/38px var(--text);
+  cursor: pointer;
+}
+
+
+/* ---------- 5. Booking ---------- */
+.book { padding: 88px 0 96px; }
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 26px 0 24px;
+}
+
+.when label          { min-width: 128px; }
+.when label:first-child { min-width: 210px; }
+#count               { padding-bottom: 12px; color: var(--sand); }
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+input, select, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 12px;
+  border: 1px solid #7a6a59;
+  border-radius: 4px;
+  background: #100d0b;
+  color: var(--cream);
+  font: 400 16px/1.4 var(--text);     /* 16px stops iPhones from zooming in */
+  font-variant-numeric: lining-nums;
+}
+
+textarea { resize: vertical; }
+::placeholder { color: #a39585; opacity: 1; }
+
+.book-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 32px;
+  align-items: start;
+}
+
+.plan        { margin: 0; }
+.plan-scroll { border-radius: 6px; background: var(--wood); overflow-x: auto; }
+.plan svg    { display: block; width: 100%; height: auto; }
+
+.plan figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 12px;
+  color: var(--sand);
+  font-size: 14px;
+}
+
+/* shapes inside the floor plan drawing */
+.room-shape   { fill: #2a231c; stroke: #6a5a49; stroke-width: .07; }
+.ground-shape { fill: #17261d; }
+.stone-shape  { fill: #26211b; }
+.stage-shape  { fill: #4a2f1d; }
+.glass-line   { stroke: #8fa9a2; stroke-width: .09; }
+.plan-label   { fill: #c9bbaa; font: 500 .46px var(--text); text-anchor: middle; }
+
+.t             { cursor: pointer; }
+.t .touch      { fill: transparent; }
+.t .seat       { fill: #8a6a48; }
+.t .top-shape  { fill: var(--bronze); stroke: transparent; stroke-width: .1; transition: fill .2s; }
+.t text        { fill: #20160c; font: 600 .5px var(--text); font-variant-numeric: lining-nums; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.t:hover .top-shape { fill: #ecc79d; }
+.t.taken       { cursor: default; }
+.t.taken .top-shape { fill: #5c534a; }
+.t.taken .seat { fill: #443c34; }
+.t.taken text  { fill: #d5c9ba; }
+.t.little .top-shape { fill: #2a231c; stroke: #7d7268; stroke-width: .06; }
+.t.little .seat { fill: #443c34; }
+.t.little text { fill: #d5c9ba; }
+.t.chosen .top-shape { fill: var(--cream); stroke: var(--bronze); }
+.t.glow .top-shape   { stroke: var(--cream); }
+.t:focus-visible     { outline: none; }
+.t:focus-visible .top-shape { stroke: #fff; stroke-width: .14; }
+
+.details,
+.done {
+  padding: 22px;
+  border-radius: 6px;
+  background: var(--wood);
+}
+
+.details { display: grid; gap: 16px; }
+
+.picked          { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; min-height: 72px; }
+.picked img      { width: 104px; height: 72px; border-radius: 4px; object-fit: cover; }
+.picked strong   { display: block; font: 400 23px/1.2 var(--title); }
+.picked span     { color: var(--sand); font-size: 14px; }
+.picked .empty   { grid-column: 1 / -1; color: var(--sand); }
+
+.error           { color: #ffb199; font-size: 15px; }
+.error:empty     { display: none; }
+.done h3         { font-size: 26px; }
+.done p          { margin: 12px 0; }
+.quiet           { color: var(--sand); font-size: 15px; }
+
+
+/* ---------- 6. Menu ---------- */
+.menu       { padding: 80px 0; border-top: 1px solid var(--line); }
+.menu-grid  { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; }
+.menu p     { margin: 14px 0 22px; color: var(--sand); max-width: 42ch; }
+
+.dishes          { margin: 0; padding: 0; list-style: none; }
+.dishes li       { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.dishes li:first-child { padding-top: 4px; }
+.dishes h3       { font-size: 26px; }
+.dishes p        { margin: 4px 0 0; }
+
+
+/* ---------- 7. Live band ---------- */
+.music {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  background: var(--leaf);
+}
+
+.music img   { width: 100%; height: 100%; min-height: 440px; object-fit: cover; }
+.music-text  { align-self: center; padding: 56px max(24px, calc(50vw - 566px)) 56px 48px; }
+.music p     { margin: 14px 0 22px; color: #cfdcd2; max-width: 40ch; }
+
+
+/* ---------- 8. Visit and footer ---------- */
+.visit         { padding: 80px 0; }
+.visit-grid    { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 48px; }
+.visit h2 + p  { margin: 14px 0 22px; max-width: 34ch; }
+.visit h3      { margin-bottom: 14px; }
+
+.hours         { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; margin: 0; }
+.hours dd      { margin: 0; color: var(--sand); }
+
+.foot          { padding: 26px 0 34px; border-top: 1px solid var(--line); color: var(--sand); font-size: 14px; }
+
+
+/* ---------- 9. Small screens ---------- */
+@media (max-width: 900px) {
+  .links          { display: none; }
+  .book-grid,
+  .menu-grid,
+  .visit-grid,
+  .music          { grid-template-columns: minmax(0, 1fr); }
+  .menu-grid,
+  .visit-grid     { gap: 36px; }
+  .music img      { min-height: 0; aspect-ratio: 16 / 10; }
+  .music-text     { padding: 36px 24px 48px; }
+}
+
+@media (max-width: 600px) {
+  .wrap           { padding: 0 16px; }
+  .top            { padding: 8px 16px; }
+  .brand          { font-size: 15px; letter-spacing: .16em; }
+
+  .walk-words,
+  .walk-line,
+  .walk-bar       { left: 16px; }
+  .walk-skip      { right: 16px; }
+  .walk-bar       { width: 110px; }
+
+  .room-tabs      { left: 0; right: 0; top: 60px; padding: 4px 12px; border-radius: 0; transform: none; }
+  .room-tabs button { padding: 11px 13px; font-size: 14px; }
+  .room-foot      { padding: 40px 16px 16px; font-size: 14px; }
+  .pin            { min-width: 32px; }
+
+  .card           { left: 12px; right: 12px; bottom: 12px; width: auto; }
+  .card img       { aspect-ratio: 16 / 8; }
+  .card-text      { padding: 14px 16px 16px; }
+
+  .book           { padding: 60px 0 68px; }
+  .when           { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .when label     { min-width: 0; }
+  .when label:first-child,
+  #count          { grid-column: 1 / -1; min-width: 0; padding: 0; }
+  .plan svg       { width: 640px; }          /* big enough to tap: the plan slides sideways */
+  .details, .done { padding: 18px 16px; }
+  .tag            { margin-left: -18px; }
+  .menu, .visit   { padding: 60px 0; }
+}
+
+/* People who ask their phone for less movement get still pages */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

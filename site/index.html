@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Native, Epe | Website proposal</title>
+  <meta name="description" content="Walk through The Native in Epe, choose your table and book it. A website proposal by Phantomire Technologies.">
+
+  <!-- This is a proposal, so keep it out of Google. Remove this line when it goes live. -->
+  <meta name="robots" content="noindex">
+
+  <meta name="theme-color" content="#14110e">
+  <meta property="og:title" content="The Native, Epe | Website proposal">
+  <meta property="og:description" content="Walk in, look around, choose your table.">
+  <meta property="og:image" content="share.jpg">
+
+  <link rel="preload" href="fonts/forum.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ======================= TOP BAR ======================= -->
+  <header class="top" id="top">
+    <a class="brand" href="#walk" aria-label="The Native, back to the start">The Native</a>
+    <span class="tag">Proposal</span>
+
+    <nav class="links" aria-label="Main">
+      <a href="#inside">Look around</a>
+      <a href="#menu">Menu</a>
+      <a href="#music">Live band</a>
+      <a href="#visit">Visit</a>
+    </nav>
+
+    <a class="button small" href="#book">Book a table</a>
+  </header>
+
+
+  <main>
+
+    <!-- ======================= 1. THE WALK IN =======================
+         Scrolling moves the visitor from the car park to the main hall.
+         walk.js draws the pictures on the canvas. -->
+    <section class="walk" id="walk" aria-label="Walk into The Native">
+      <div class="walk-stage">
+        <canvas id="walk-canvas" role="img" aria-label="The Native at dusk, seen from the car park"></canvas>
+        <div class="walk-shade" aria-hidden="true"></div>
+
+        <div class="walk-words" data-from="0" data-to="0.16">
+          <h1>Come in, your table is waiting</h1>
+          <p>Food, drinks and a live band in Epe. Scroll to walk inside.</p>
+        </div>
+
+        <p class="walk-line" data-from="0.24" data-to="0.40">Up the stone ramp</p>
+        <p class="walk-line" data-from="0.48" data-to="0.66">Under the leaves and lanterns</p>
+        <p class="walk-line" data-from="0.76" data-to="0.92">And into the main hall</p>
+
+        <a class="walk-skip" href="#inside">Skip to the rooms</a>
+        <span class="walk-bar" aria-hidden="true"><i id="walk-progress"></i></span>
+      </div>
+    </section>
+
+
+    <!-- ======================= 2. LOOK AROUND =======================
+         A 360 view of each room. rooms.js draws it and places the pins. -->
+    <section class="inside" id="inside" aria-label="Look around the rooms">
+      <canvas id="room-canvas" tabindex="0" aria-label="360 view. Drag, or use the arrow keys, to look around"></canvas>
+      <div class="pins" id="pins"></div>
+      <div class="room-fade" id="room-fade" aria-hidden="true"></div>
+
+      <div class="room-tabs" id="room-tabs" role="group" aria-label="Choose a room"></div>
+
+      <div class="room-foot">
+        <p id="room-hint">Drag to look around. Tap a table to see it.</p>
+        <p class="key"><i class="dot free"></i>Free <i class="dot taken"></i>Taken</p>
+      </div>
+
+      <!-- The card that opens when a table is tapped -->
+      <aside class="card" id="card" aria-live="polite" hidden>
+        <button class="card-close" id="card-close" aria-label="Close">&times;</button>
+        <img id="card-photo" alt="" width="800" height="520">
+        <div class="card-text">
+          <p class="card-area" id="card-area"></p>
+          <h2 id="card-name"></h2>
+          <p id="card-note"></p>
+          <button class="button" id="card-book"></button>
+        </div>
+      </aside>
+    </section>
+
+
+    <!-- ======================= 3. BOOKING =======================
+         booking.js fills the days, times and the floor plan. -->
+    <section class="book" id="book">
+      <div class="wrap">
+        <h2>Choose your evening, then your table</h2>
+
+        <form class="when" id="when" onsubmit="return false">
+          <label>Day   <select id="day"></select></label>
+          <label>Time  <select id="time"></select></label>
+          <label>Guests<select id="guests"></select></label>
+          <p id="count" role="status"></p>
+        </form>
+
+        <div class="book-grid">
+          <figure class="plan">
+            <div class="plan-scroll" id="plan"></div>
+            <figcaption>
+              <span><i class="dot free"></i>Free</span>
+              <span><i class="dot taken"></i>Taken</span>
+              <span><i class="dot small-table"></i>Too small for your group</span>
+            </figcaption>
+          </figure>
+
+          <form class="details" id="details" novalidate>
+            <div class="picked" id="chosen"></div>
+
+            <label>Your name
+              <input id="name" name="name" autocomplete="name">
+            </label>
+            <label>Phone number
+              <input id="phone" name="phone" type="tel" autocomplete="tel">
+            </label>
+            <label>Anything we should know?
+              <textarea id="note" name="note" rows="2" placeholder="Birthday, allergies, a seat near the band"></textarea>
+            </label>
+
+            <p class="error" id="error" role="alert"></p>
+            <button class="button wide" type="submit">Book this table</button>
+          </form>
+
+          <div class="done" id="done" hidden tabindex="-1">
+            <h3>Your table is ready to confirm</h3>
+            <p id="done-text"></p>
+            <p class="quiet">This is a demo, so nothing was sent. On the live website this goes straight to The Native.</p>
+            <button class="button line" id="again" type="button">Change something</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ======================= 4. MENU ======================= -->
+    <section class="menu" id="menu">
+      <div class="wrap menu-grid">
+        <div>
+          <h2>From the kitchen and the bar</h2>
+          <p>A few plates to start you off. The full list covers dining, drinks, hookah and cigars.</p>
+          <a class="button line" id="menu-link" href="#">See the full menu</a>
+        </div>
+
+        <ul class="dishes">
+          <li><h3>Jollof rice</h3>    <p>Served with chicken</p></li>
+          <li><h3>Baked salmon</h3>   <p>Well seasoned, and spiced to your taste</p></li>
+          <li><h3>Assorted salad</h3> <p>Fresh, colourful and made to share</p></li>
+        </ul>
+      </div>
+    </section>
+
+
+    <!-- ======================= 5. LIVE BAND ======================= -->
+    <section class="music" id="music">
+      <img src="photos/stage.jpg" alt="The stage at The Native, with drums, congas and a patterned wood wall" width="1600" height="900" loading="lazy">
+      <div class="music-text">
+        <h2>Afrinero, live on stage</h2>
+        <p>The band plays in the main hall. The tables in front and the lounge have the closest view.</p>
+        <button class="button" id="near-stage" type="button">Show tables near the stage</button>
+      </div>
+    </section>
+
+
+    <!-- ======================= 6. VISIT ======================= -->
+    <section class="visit" id="visit">
+      <div class="wrap visit-grid">
+        <div>
+          <h2>Find us on the expressway</h2>
+          <p id="address"></p>
+          <p><a class="button line" id="map-link" href="#" target="_blank" rel="noopener">Open in Google Maps</a></p>
+        </div>
+
+        <div>
+          <h3>Opening hours</h3>
+          <dl class="hours" id="hours"></dl>
+        </div>
+
+        <div>
+          <h3>Talk to us</h3>
+          <p><a id="phone-link" href="#"></a></p>
+          <p><a id="email-link" href="#"></a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>Website proposal for The Native, Epe, by Phantomire Technologies.</p>
+      <p>The rooms are a 3D model made for this proposal. Table numbers and availability are samples.</p>
+    </div>
+  </footer>
+
+
+  <script src="config.js"></script>
+  <script src="walk.js"></script>
+  <script src="booking.js"></script>
+  <script src="rooms.js"></script>
+</body>
+</html>
