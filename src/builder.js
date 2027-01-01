@@ -8,12 +8,13 @@
  */
 import * as THREE from 'three';
 
-const CHUNK = 52; // metres per chunk; chunks outside the camera view are skipped
+const CHUNK = 40; // metres per chunk; chunks outside the camera view are skipped
 
 export class Builder {
   constructor() {
     this.buckets = new Map();
     this.solids = [];
+    this.small = [];
     this.grid = new Map();
   }
 
@@ -25,9 +26,9 @@ export class Builder {
   }
 
   /** One flat four-corner face. Corners go anticlockwise seen from outside. */
-  quad(mat, a, b, c, d, uvs, colour = WHITE, shades = ONES) {
+  quad(mat, a, b, c, d, uvs, colour = WHITE, shades = ONES, facing = null) {
     const k = this.bucket(mat, (a[0] + c[0]) / 2, (a[2] + c[2]) / 2);
-    const n = normal(a, b, c);
+    const n = facing ?? normal(a, b, c); // leaves pass their own direction for soft, round shading
     const i = k.pos.length / 3;
     [a, b, c, d].forEach((p, q) => {
       k.pos.push(...p);
@@ -110,6 +111,16 @@ export class Builder {
     }
   }
 
+  /** Hides small objects that are too far away to notice. */
+  cull(x, z, far) {
+    for (const m of this.small) {
+      const c = m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere);
+      const d = Math.hypot(c.center.x - x, c.center.z - z) - c.radius;
+      m.visible = d < far;
+      m.castShadow = d < 14;
+    }
+  }
+
   /** Turns all collected faces into meshes. */
   finish(materials, parent) {
     for (const b of this.buckets.values()) {
@@ -123,6 +134,7 @@ export class Builder {
       m.castShadow = !materials[b.mat].userData.noShadow;
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
+      if (b.mat === 'props' || b.mat === 'goods') this.small.push(m); // small things are hidden when far away
       parent.add(m);
     }
     this.buckets.clear();

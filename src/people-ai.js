@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { Character, randomLook } from './people.js';
+import { itemMesh } from './items.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -42,7 +43,14 @@ export class Person {
     this.brave = Math.random();
     this.phase = Math.random() * 10;
     this.home = null;
+    if (kind === 'police') {
+      // every officer carries a baton; it is swapped for a pistol when they shoot
+      this.baton = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.02, 0.62, 7).translate(0, 0.24, 0), new THREE.MeshStandardMaterial({ color: '#0d0d0f', roughness: 0.4 }));
+      this.hold(this.baton);
+    }
   }
+
+  hold(m) { m.position.set(0, 0.085, 0.03); m.rotation.set(Math.PI / 2, 0, 0); this.ch.bones.handR.add(m); }
 
   get alive() { return this.mood !== 'down'; }
 
@@ -88,6 +96,7 @@ export class Person {
     if (this.kind === 'civil' && this.mood !== 'fight') {
       if (this.brave > 0.72 && this.ch.look.body === 'male') { this.mood = 'fight'; this.bubble(say('angry')); } else this.scare(from, 9);
     } else if (this.kind !== 'civil') this.mood = this.kind === 'police' ? 'chase' : 'fight';
+    if (this.thief) this.mood = 'flee';
   }
 
   down() {
@@ -97,7 +106,7 @@ export class Person {
   }
 
   scare(from, time = 7) {
-    if (this.kind !== 'civil' || !this.alive || this.mood === 'fight' || this.mood === 'sell') return;
+    if (this.thief || this.kind !== 'civil' || !this.alive || this.mood === 'fight' || this.mood === 'sell') return;
     if (this.mood !== 'flee' && Math.random() < 0.35) this.bubble(say('scared'));
     this.mood = 'flee'; this.timer = time; this.fx = from.x; this.fz = from.z;
   }
@@ -135,6 +144,11 @@ export class Person {
     } else if (this.mood === 'ask') {
       if (d > 1.7) { this.go(pl.p.x, pl.p.z, 2.6, dt); clip = 'walk'; rate = 1.7; } else { this.face(pl.p.x, pl.p.z, dt); clip = 'talk'; this.speed = 0; }
       if (this.timer < 0 || d > 14) { g.tollAt = g.time + 70; if (d < 14 && Math.random() < 0.6) { this.bubble(say('angry')); g.angerBoys(); } else this.mood = 'post'; }
+    } else if (this.mood === 'return') {
+      // officers run back to their car when you drive off
+      const c = this.car; if (!c || c.leaving) this.mood = 'giveup'; else { this.go(c.x, c.z, 5.2, dt); clip = 'sprint'; rate = 0.85; if (Math.hypot(c.x - this.p.x, c.z - this.p.z) < 2.3) { c.crew++; c.driver = 'police'; this.dead = true; } if (!pl.vehicle && d < 16) this.mood = 'chase'; }
+    } else if (this.mood === 'giveup') {
+      this.speed = 0; clip = 'talk'; if (!pl.vehicle && g.heat > 0 && d < 24) this.mood = 'chase'; else if (d > 34) this.gone = true;
     } else if (this.mood === 'fight' || this.mood === 'chase') {
       clip = this.chase(dt, d); rate = clip === 'sprint' ? 0.9 : 1;
       if (this.mood === 'fight' && (d > 32 || pl.ko)) this.mood = this.home ? 'post' : 'walk', this.loop ?? this.toWalkway(pl.p, 20, 60);
@@ -153,14 +167,37 @@ export class Person {
     this.ch.mesh.castShadow = d < 24;
   }
 
+  /** Running after the player, then hitting, shooting or arresting. */
   chase(dt, d) {
-    const g = this.g, pl = g.player, fast = this.kind === 'police' ? 5.5 : 5.0;
-    if (this.busy > 0) { this.busy -= dt; this.face(pl.p.x, pl.p.z, dt); if (!this.struck && this.busy < 0.42) { this.struck = true; if (d < 1.75 && Math.abs(pl.p.y - this.p.y) < 1.2) g.hitPlayer(this.kind === 'agbero' ? 9 : 7, this); } return null; }
-    if (d > 1.35) { this.go(pl.p.x, pl.p.z, d > 4 ? fast : 2.8, dt); return this.speed > 3.4 ? 'sprint' : 'jog'; }
+    const g = this.g, pl = g.player, police = this.kind === 'police', level = Math.abs(pl.p.y - this.p.y) < 1.4;
+    const wheels = pl.vehicle ? Math.abs(pl.vehicle.speed) : 0;
+
+    // in the middle of a punch or a baton swing
+    if (this.busy > 0) {
+      this.busy -= dt; this.face(pl.p.x, pl.p.z, dt);
+      if (!this.struck && this.busy < 0.42) { this.struck = true; if (d < (police ? 2.0 : 1.75) && level) g.hitPlayer(police ? 10 : this.kind === 'agbero' ? 9 : 7, this); }
+      return null;
+    }
+
+    // Nobody can outrun a moving keke: after a few seconds they stop, out of breath.
+    if (police && wheels > 3.5) { this.breath = (this.breath ?? 4) - dt; if (this.breath < 0 && d > 6) { this.breath = 4; this.mood = this.car ? 'return' : 'giveup'; if (d < 25) this.bubble('Stop that vehicle!'); return 'idle'; } } else this.breath = Math.min(4, (this.breath ?? 4) + dt);
+
+    // at three stars, or when you have fired a gun, officers shoot from a distance
+    const armed = police && (g.gunfire > 0 || (g.heat > 2 && (g.resist > 0 || wheels > 2 || pl.speed > 3)));
+    if (armed && d > 3.5 && d < 24 && !pl.ko) {
+      if (!this.gun) { this.baton.visible = false; this.gun = itemMesh('pistol'); g.gunInHand(this.ch, this.gun); }
+      this.shootT = (this.shootT ?? rand(0.6, 1.4)) - dt;
+      const a = Math.atan2(pl.p.x - this.p.x, pl.p.z - this.p.z), clear = g.world.collision.ray(this.p.x, this.p.y + 1.4, this.p.z, Math.sin(a), (pl.p.y - this.p.y) / d, Math.cos(a), d) >= d - 0.6;
+      if (clear && d < 17) { this.speed = 0; this.face(pl.p.x, pl.p.z, dt); if (this.shootT < 0) { this.shootT = rand(1.0, 2.1); g.policeShot(this, d); } return 'aim'; }
+    } else if (this.gun && d <= 3.5) { this.gun.removeFromParent(); this.gun = null; this.baton.visible = true; }
+
+    if (d > (police ? 1.5 : 1.35)) { this.go(pl.p.x, pl.p.z, d > 4 ? (police ? 5.3 : 5.0) : 2.9, dt); return this.speed > 3.4 ? 'sprint' : 'jog'; }
     this.speed = 0; this.face(pl.p.x, pl.p.z, dt);
-    if (this.kind === 'police') { if (Math.abs(pl.p.y - this.p.y) < 1.5) g.caught(this); return 'guard'; }
+
+    // You only get arrested if you are not fighting back.
+    if (police && g.resist <= 0) { if (level) g.grab(this, dt); return 'guard'; }
     this.cool = (this.cool ?? 0.4) - dt;
-    if (this.cool < 0 && !pl.ko && !pl.vehicle) { this.cool = rand(0.5, 1.3); this.busy = 0.75; this.struck = false; this.ch.play(Math.random() < 0.5 ? 'jab' : 'cross', { restart: true, fade: 0.08, speed: 1.15 }); g.sound.whoosh(); return null; }
+    if (this.cool < 0 && !pl.ko && !pl.vehicle) { this.cool = rand(0.5, 1.3); this.busy = police ? 0.85 : 0.75; this.struck = false; this.ch.play(police ? 'swing' : Math.random() < 0.5 ? 'jab' : 'cross', { restart: true, fade: 0.08, speed: police ? 1.5 : 1.15 }); g.sound.whoosh(); return null; }
     return 'guard';
   }
 

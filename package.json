@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "assets": "node tools/fetch-sources.mjs && node tools/build-textures.mjs .sources && node tools/build-people.mjs .sources",
+    "assets": "node tools/fetch-sources.mjs && node tools/build-textures.mjs .sources && node tools/build-people.mjs .sources && node tools/build-props.mjs .sources",
     "bundle": "esbuild src/game.js --bundle --minify --target=es2020 --outfile=public/game.js",
     "build": "npm run assets && npm run bundle",
     "start": "npx serve public"

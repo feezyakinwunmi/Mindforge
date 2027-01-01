@@ -18,6 +18,7 @@ export const TYPES = {
   danfo: { name: 'Danfo', top: 19, accel: 6.2, turn: 1.5, len: 4.7, wid: 1.86, h: 2.15, seat: [0.42, 0.52, 1.15], exit: 1.6, price: 3800000, pay: 2.2, sit: 'drive' },
   keke: { name: 'Keke napep', top: 14.5, accel: 6.5, turn: 2.3, len: 2.7, wid: 1.35, h: 1.8, seat: [0, 0.36, 0.45], exit: 1.25, price: 1650000, pay: 1, sit: 'drive' },
   car: { name: 'Saloon car', top: 27, accel: 9.5, turn: 1.75, len: 4.45, wid: 1.76, h: 1.45, seat: [0.37, 0.16, 0.12], exit: 1.45, price: 5200000, pay: 1.5, sit: 'drive' },
+  police: { name: 'Police car', top: 25, accel: 10, turn: 1.9, len: 4.45, wid: 1.76, h: 1.6, seat: [0.37, 0.16, 0.12], exit: 1.45, price: 0, pay: 1, sit: 'drive' },
   okada: { name: 'Okada', top: 23, accel: 9, turn: 2.5, len: 2.0, wid: 0.7, h: 1.1, seat: [0, 0.42, -0.12], exit: 0.9, price: 780000, pay: 0.8, sit: 'drive' },
 };
 
@@ -93,7 +94,7 @@ class Shape {
 }
 
 /* One material for all vehicles: shine is stored per corner, dust is painted near the ground. */
-const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 1.6 });
+const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 1.9 });
 material.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 surf; varying vec2 vS; varying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = surf; vL = position;');
   sh.fragmentShader = sh.fragmentShader
@@ -102,7 +103,8 @@ material.onBeforeCompile = (sh) => {
       float vh(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + 1.0), f.x), f.y); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-      float dust = smoothstep(1.0, 0.15, vL.y) * 0.55 + vn(vL.zy * 7.0 + vL.x) * 0.16;
+      float dust = smoothstep(0.95, 0.15, vL.y) * (0.22 + 0.34 * vn(vL.zy * 4.0 + vL.x * 3.0)) + vn(vL.zy * 7.0 + vL.x) * 0.10;
+      dust *= vS.x < 0.1 ? 0.35 : 1.0;
       float rust = smoothstep(0.66, 0.8, vn(vL.zy * 5.0 + 9.0) * 0.6 + vn(vL.zy * 17.0) * 0.4) * step(0.3, vS.x) * step(vS.x, 0.4) * smoothstep(1.3, 0.3, vL.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.22, 0.13), dust * 0.62);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.06, 0.025), rust * 0.8);`)
@@ -126,7 +128,7 @@ function wheelGeometry(r, w, hub) {
 }
 
 const palette = (body, extra = {}) => ({
-  [BODY]: [C(body), 0.34, 0.05], [GLASS]: [C('#10181c'), 0.06, 0.25], [TRIM]: [C('#1a1a1b'), 0.75, 0], [LIGHT]: [C('#dfe6e6'), 0.12, 0.3],
+  [BODY]: [C(body), 0.31, 0.12], [GLASS]: [C('#10181c'), 0.06, 0.25], [TRIM]: [C('#1a1a1b'), 0.75, 0], [LIGHT]: [C('#dfe6e6'), 0.12, 0.3],
   [TAIL]: [C('#8a1512'), 0.25, 0], [STRIPE]: [C('#121212'), 0.4, 0], [CLOTH]: [C('#16181c'), 0.85, 0], ...extra,
 });
 
@@ -149,7 +151,25 @@ function carShape(colour) {
   s.box(0, 0.36, 2.2, 1.45, 0.16, 0.16, C('#1b1b1c'), 0.7); s.box(0, 0.4, -2.18, 1.45, 0.18, 0.14, C('#1b1b1c'), 0.7);
   s.box(0, 0.56, 2.262, 0.52, 0.13, 0.02, C('#e6e2d2'), 0.6); s.box(0, 0.66, -2.235, 0.52, 0.13, 0.02, C('#e6e2d2'), 0.6);
   for (const k of [-1, 1]) { s.box(k * 0.96, 0.98, 0.72, 0.18, 0.12, 0.08, C(colour)); s.box(k * 0.885, 0.78, 0.0, 0.02, 0.025, 0.16, STEEL, 0.3, 0.7); s.box(k * 0.885, 0.78, -0.75, 0.02, 0.025, 0.16, STEEL, 0.3, 0.7); }
+  // door gaps, door handles, window trim, grille and wipers
+  const gap = C('#0c0c0d'), chrome = C('#a9adb2');
+  for (const k of [-1, 1]) {
+    for (const z of [0.78, -0.16, -1.02]) s.box(k * 0.881, 0.66, z, 0.012, 0.56, 0.016, gap, 0.9);
+    s.box(k * 0.875, 0.955, -0.15, 0.03, 0.022, 1.9, chrome, 0.2, 0.8);
+    s.box(k * 0.887, 0.5, -0.1, 0.02, 0.05, 2.3, gap, 0.7);
+  }
+  for (let i = 0; i < 4; i++) s.box(0, 0.64 + i * 0.035, 2.235 - i * 0.012, 0.74, 0.012, 0.03, chrome, 0.25, 0.8);
+  s.box(0, 0.7, 2.215, 0.8, 0.16, 0.02, gap, 0.8);
+  for (const k of [-0.3, 0.25]) s.box(k, 0.965, 1.06, 0.42, 0.014, 0.02, gap, 0.8);
   return { shape: s, wheels: [[0.76, 0.31, 1.38, 1], [-0.76, 0.31, 1.38, 1], [0.76, 0.31, -1.32, 0], [-0.76, 0.31, -1.32, 0]], wr: 0.31, ww: 0.2, hub: '#9a9c9e' };
+}
+
+/* ---------------- police car: the saloon with a blue band and a light bar ---------------- */
+function policeShape() {
+  const made = carShape('#e9ebee'), s = made.shape, blue = C('#123a8c');
+  for (const k of [-1, 1]) { s.box(k * 0.884, 0.76, -0.1, 0.02, 0.17, 3.0, blue, 0.35); s.box(k * 0.889, 0.5, 0.0, 0.02, 0.09, 2.6, C('#d9a514'), 0.4); }
+  s.box(0, 1.5, -0.1, 1.08, 0.05, 0.26, BLACK, 0.5);
+  return made;
 }
 
 /* ---------------- danfo: yellow bus with two black stripes ---------------- */
@@ -207,7 +227,7 @@ function okadaShape(colour = '#a3201a') {
   return { shape: s, wheels: [[0, 0.3, 0.66, 1], [0, 0.3, -0.62, 0]], wr: 0.3, ww: 0.1, hub: '#3a3a3c' };
 }
 
-const MAKE = { car: carShape, danfo: danfoShape, keke: kekeShape, okada: okadaShape };
+const MAKE = { police: policeShape, car: carShape, danfo: danfoShape, keke: kekeShape, okada: okadaShape };
 const cache = {};
 
 export const CAR_COLOURS = ['#b9bcc0', '#1b1c1f', '#7a1a1a', '#244a72', '#e9e7df', '#3f5a46', '#8a7a5a'];
@@ -240,6 +260,11 @@ export class Vehicle {
     });
     this.wr = made.wr;
 
+    if (type === 'police') {
+      const lamp = (x, colour) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.2), new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 1.58, -0.1); this.body.add(m); return m; };
+      this.lamps = [lamp(0.28, '#ff2a1a'), lamp(-0.28, '#1a50ff')];
+    }
+
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.steer = 0; this.side = 0; this.health = 100; this.spin = 0;
     this.driver = null; this.riders = [];
   }
@@ -260,5 +285,11 @@ export class Vehicle {
     this.body.position.y = Math.sin(this.spin * 1.3) * 0.008 * sp + (this.driver ? Math.sin(performance.now() * 0.06) * 0.0025 : 0);
     if (this.type === 'okada' && !this.driver) this.body.rotation.z = 0.14;
     this.lastSpeed = this.speed;
+    if (this.lamps) {
+      // red and blue take turns; brighter than white so they glow in the finished picture
+      const on = this.siren ? Math.floor(performance.now() / 130) % 4 : -1;
+      this.lamps[0].material.color.setRGB(on < 2 && on >= 0 ? 7 : 0.25, 0.03, 0.02);
+      this.lamps[1].material.color.setRGB(0.02, on >= 2 ? 0.5 : 0.03, on >= 2 ? 8 : 0.3);
+    }
   }
 }

@@ -30,11 +30,12 @@
       <div id="money">₦0</div>
       <div id="clock">Day 1, 08:00</div>
       <div id="stars"></div>
-      <div id="tools"><button id="mute" aria-label="Sound on or off">♪</button><button id="menu" aria-label="Open menu">≡</button></div>
+      <div id="tools"><button id="work">Work</button><button id="bag">Bag</button><button id="menu" aria-label="Open menu">≡</button></div>
     </div>
     <div id="goal" class="hide"></div>
     <div id="toasts" aria-live="polite"></div>
     <div id="bubble" class="hide"></div>
+    <div id="aim" class="hide"></div>
     <div id="foe" class="hide"><span>Agbero</span><div class="bar"><i id="foeHp"></i></div></div>
 
     <div id="walkBtns" class="btns">
@@ -42,10 +43,15 @@
       <button data-btn="jump" class="b">Jump</button>
       <button data-btn="run" class="b">Run</button>
       <button data-btn="block" class="b small">Block</button>
+      <button data-btn="swap" id="swap" class="hide" aria-label="Change weapon">Fists</button>
+    </div>
+    <div id="steerBtns" class="hide">
+      <button data-btn="left" class="arrow" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.500 8"/></svg></button>
+      <button data-btn="right" class="arrow" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M8.500 4 17 12l-8.500 8"/></svg></button>
     </div>
     <div id="driveBtns" class="btns hide">
-      <button data-btn="gas" class="b big">Go</button>
-      <button data-btn="brake" class="b">Brake</button>
+      <button data-btn="gas" class="arrow up" aria-label="Go"><svg viewBox="0 0 24 24"><path d="M4 15.500 12 7l8 8.500"/></svg></button>
+      <button data-btn="brake" class="arrow down-arrow" aria-label="Brake and reverse"><svg viewBox="0 0 24 24"><path d="M4 8.500 12 17l8-8.500"/></svg></button>
       <button data-btn="horn" class="b small">Horn</button>
     </div>
     <button id="use" data-btn="use" class="hide"><b></b></button>

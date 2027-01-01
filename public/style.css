@@ -66,8 +66,8 @@ body.playing #stick { display: grid; }
 #stars i { font-style: normal; color: var(--yellow); }
 #stars .off { color: rgba(0, 0, 0, 0.45); }
 #tools { display: flex; gap: 8px; justify-content: flex-end; }
-#tools button { width: 40px; height: 40px; border-radius: 8px; background: var(--glass); font-size: 18px; }
-#mute.off { opacity: 0.45; text-decoration: line-through; }
+#tools button { min-width: 42px; height: 40px; padding: 0 11px; border-radius: 8px; background: var(--glass); font-size: 13px; font-weight: 700; }
+#menu { font-size: 18px !important; }
 
 #goal {
   position: absolute; left: 50%; top: calc(148px + var(--safe-t)); transform: translateX(-50%);
@@ -100,8 +100,34 @@ body.playing #stick { display: grid; }
 #walkBtns .b:nth-child(2) { right: 92px; bottom: 0; }
 #walkBtns .b:nth-child(3) { right: 78px; bottom: 74px; }
 #walkBtns .b:nth-child(4) { right: 8px; bottom: 92px; }
-#driveBtns .b:nth-child(2) { right: 94px; bottom: 4px; }
-#driveBtns .b:nth-child(3) { right: 14px; bottom: 92px; }
+#driveBtns { height: 210px; width: 96px; }
+#driveBtns .b { right: 104px; bottom: 6px; }
+
+/* Driving arrows: turn with the left thumb, go and brake with the right. */
+#steerBtns { position: absolute; left: calc(14px + var(--safe-l)); bottom: calc(22px + var(--safe-b)); display: flex; gap: 12px; }
+.arrow {
+  width: 82px; height: 88px; border-radius: 16px; background: var(--glass); border: 2px solid rgba(243, 234, 216, 0.4) !important;
+  display: grid; place-items: center;
+}
+.arrow svg { width: 42px; height: 42px; fill: none; stroke: var(--paper); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.arrow.down { background: var(--yellow); }
+.arrow.down svg { stroke: var(--ink); }
+#driveBtns .arrow { position: absolute; right: 0; width: 92px; }
+#driveBtns .up { bottom: 98px; height: 104px; }
+#driveBtns .down-arrow { bottom: 0; }
+body.driving #stick { display: none; }
+
+/* Weapon in your hand: tap to change it. */
+#swap {
+  position: absolute; right: 0; bottom: 156px; min-width: 96px; height: 38px; padding: 0 12px; border-radius: 8px;
+  background: var(--glass); border: 2px solid rgba(243, 234, 216, 0.4); font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+#swap.down { background: var(--yellow); color: var(--ink); }
+
+/* Gun sight */
+#aim { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid rgba(255, 255, 255, 0.8); border-radius: 50%; }
+#aim::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--red); }
+#aim.lock { border-color: var(--red); }
 #use {
   position: absolute; left: 50%; bottom: calc(138px + var(--safe-b)); transform: translateX(-50%); max-width: 62vw;
   min-height: 44px; padding: 9px 18px; background: var(--yellow); color: var(--ink); border-radius: 6px; font-size: 14px; white-space: nowrap;

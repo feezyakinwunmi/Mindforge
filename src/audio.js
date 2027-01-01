@@ -68,9 +68,23 @@ export class Sound {
   click() { this.tone(520, 0.04, 0.05, 'triangle'); }
   siren() { this.tone(720, 0.35, 0.05, 'sawtooth', 1.5); }
 
+  shot(far = 0) { const v = 1 - far * 0.8; this.burst(1800, 0.12, 0.8 * v); this.burst(220, 0.3, 0.7 * v); this.tone(140, 0.12, 0.25 * v, 'sawtooth', 0.4); }
+
+  /* Police siren. loud goes from 0 (silent) to 1 (right behind you). */
+  sirenLoop(loud) {
+    if (!this.ctx) return;
+    if (!this.sir) {
+      if (loud <= 0) return;
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = 'sawtooth'; o.frequency.value = 820; f.type = 'bandpass'; f.frequency.value = 1100; lfo.frequency.value = 0.42; lg.gain.value = 290; g.gain.value = 0;
+      lfo.connect(lg).connect(o.frequency); o.connect(f).connect(g).connect(this.out); o.start(); lfo.start(); this.sir = g;
+    }
+    this.sir.gain.setTargetAtTime(Math.max(0, loud) ** 2 * 0.09, this.ctx.currentTime, 0.25);
+  }
+
   engine(on, speed, type) {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, base = { okada: 62, keke: 54, danfo: 38, car: 44 }[type] ?? 45;
+    const t = this.ctx.currentTime, base = { okada: 62, keke: 54, danfo: 38, car: 44, police: 46 }[type] ?? 45;
     const gear = (Math.abs(speed) % 7) / 7, f = base * (1 + gear * 0.9 + Math.abs(speed) * 0.035);
     this.eng[0].frequency.setTargetAtTime(f, t, 0.06); this.eng[1].frequency.setTargetAtTime(f * 0.5, t, 0.06);
     this.engFilter.frequency.setTargetAtTime(260 + Math.abs(speed) * 38, t, 0.1);

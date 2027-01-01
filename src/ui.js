@@ -25,7 +25,7 @@ export class UI {
 
     zone.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; if (e.button === 0) this.pressed.attack = true; return; }
-      if (e.clientX < innerWidth * 0.48 && moveId === null && e.clientY > innerHeight * 0.3) {
+      if (!this.driving && e.clientX < innerWidth * 0.48 && moveId === null && e.clientY > innerHeight * 0.3) {
         moveId = e.pointerId; ox = e.clientX; oy = e.clientY;
         base.style.left = `${ox}px`; base.style.top = `${oy}px`; base.classList.add('on');
       } else if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; }
@@ -57,7 +57,7 @@ export class UI {
   }
 
   bindKeys() {
-    const map = { KeyE: 'use', Space: 'jump', KeyF: 'attack', KeyQ: 'block', KeyH: 'horn', ShiftLeft: 'run', ShiftRight: 'run' };
+    const map = { KeyE: 'use', Space: 'jump', KeyF: 'attack', KeyQ: 'block', KeyH: 'horn', KeyR: 'swap', KeyB: 'bag', KeyJ: 'work', ShiftLeft: 'run', ShiftRight: 'run' };
     addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; this.keys[e.code] = true; const k = map[e.code]; if (k) { if (!e.repeat) this.pressed[k] = true; this.held[k] = true; } if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', (e) => { this.keys[e.code] = false; const k = map[e.code]; if (k) this.held[k] = false; });
     addEventListener('blur', () => { this.keys = {}; this.held = {}; });
@@ -66,10 +66,17 @@ export class UI {
   /* Direction the player wants to go: x right, y down the screen. */
   move() {
     const k = this.keys;
-    const x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + this.stick.x;
+    const x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0) + this.stick.x;
     const y = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0) + this.stick.y;
     const l = Math.hypot(x, y);
     return l > 1 ? { x: x / l, y: y / l } : { x, y };
+  }
+
+  /** Swaps the joystick for arrow buttons while you are in a vehicle. */
+  drive(on) {
+    this.driving = on; this.stick.x = this.stick.y = 0; this.held = {};
+    document.body.classList.toggle('driving', on);
+    this.show('walkBtns', !on); this.show('driveBtns', on); this.show('steerBtns', on); this.show('speed', on);
   }
 
   take(k) { const v = this.pressed[k]; this.pressed[k] = false; return !!v; }

@@ -68,5 +68,192 @@
       "src/mpfb/data/textures/mpfb_fingernails.jpg",
       "src/mpfb/data/textures/mpfb_toenails.jpg"
     ]
+  },
+  "polyhaven-models-industrial-and-infrastructure": {
+    "repo": "zuujis-cc0/polyhaven-models-industrial-and-infrastructure",
+    "commit": "776f9d5712af8b4dd8244cf9b6006f5d42157de8",
+    "files": [
+      "portable_generator/1k/portable_generator.bin",
+      "portable_generator/1k/portable_generator_1k.gltf",
+      "portable_generator/1k/textures/portable_generator_arm_1k.jpg",
+      "portable_generator/1k/textures/portable_generator_diff_1k.jpg",
+      "portable_generator/1k/textures/portable_generator_nor_gl_1k.jpg",
+      "portable_generator/1k/textures/portable_generator_spec_1k.jpg",
+      "exterior_aircon_unit/1k/exterior_aircon_unit.bin",
+      "exterior_aircon_unit/1k/exterior_aircon_unit_1k.gltf",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_01_arm_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_01_diff_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_01_nor_gl_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_01_opacity_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_02_arm_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_02_nor_gl_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_rusted_01_arm_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_rusted_01_diff_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_rusted_01_nor_gl_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_rusted_02_arm_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_rusted_02_nor_gl_1k.jpg",
+      "exterior_aircon_unit/1k/textures/exterior_aircon_unit_rusted_02_opacity_1k.jpg",
+      "concrete_road_barrier/1k/concrete_road_barrier.bin",
+      "concrete_road_barrier/1k/concrete_road_barrier_1k.gltf",
+      "concrete_road_barrier/1k/textures/concrete_road_barrier_arm_1k.jpg",
+      "concrete_road_barrier/1k/textures/concrete_road_barrier_diff_1k.jpg",
+      "concrete_road_barrier/1k/textures/concrete_road_barrier_nor_gl_1k.jpg",
+      "utility_box_02/1k/textures/utility_box_02_arm_1k.jpg",
+      "utility_box_02/1k/textures/utility_box_02_diff_1k.jpg",
+      "utility_box_02/1k/textures/utility_box_02_nor_gl_1k.jpg",
+      "utility_box_02/1k/utility_box_02.bin",
+      "utility_box_02/1k/utility_box_02_1k.gltf"
+    ]
+  },
+  "polyhaven-models-furniture": {
+    "repo": "zuujis-cc0/polyhaven-models-furniture",
+    "commit": "fd6b632966e74fc85721a912077fdd70d070fc04",
+    "files": [
+      "plastic_monobloc_chair_01/1k/plastic_monobloc_chair_01.bin",
+      "plastic_monobloc_chair_01/1k/plastic_monobloc_chair_01_1k.gltf",
+      "plastic_monobloc_chair_01/1k/textures/plastic_monobloc_chair_01_arm_1k.jpg",
+      "plastic_monobloc_chair_01/1k/textures/plastic_monobloc_chair_01_diff_1k.jpg",
+      "plastic_monobloc_chair_01/1k/textures/plastic_monobloc_chair_01_nor_gl_1k.jpg",
+      "painted_wooden_bench/1k/painted_wooden_bench.bin",
+      "painted_wooden_bench/1k/painted_wooden_bench_1k.gltf",
+      "painted_wooden_bench/1k/textures/painted_wooden_bench_arm_1k.jpg",
+      "painted_wooden_bench/1k/textures/painted_wooden_bench_diff_1k.jpg",
+      "painted_wooden_bench/1k/textures/painted_wooden_bench_nor_gl_1k.jpg"
+    ]
+  },
+  "polyhaven-models-containers-and-storage": {
+    "repo": "zuujis-cc0/polyhaven-models-containers-and-storage",
+    "commit": "d89e0a55fbf5f46f4991ac72221ac9cef963e1aa",
+    "files": [
+      "barrel_03/1k/barrel_03.bin",
+      "barrel_03/1k/barrel_03_1k.gltf",
+      "barrel_03/1k/textures/barrel_03_arm_1k.jpg",
+      "barrel_03/1k/textures/barrel_03_diff_1k.jpg",
+      "barrel_03/1k/textures/barrel_03_nor_gl_1k.jpg",
+      "Barrel_01/1k/Barrel_01.bin",
+      "Barrel_01/1k/Barrel_01_1k.gltf",
+      "Barrel_01/1k/textures/Barrel_01_explosive_arm_1k.jpg",
+      "Barrel_01/1k/textures/Barrel_01_explosive_diff_1k.jpg",
+      "Barrel_01/1k/textures/Barrel_01_explosive_nor_gl_1k.jpg",
+      "plastic_jerrycan/1k/plastic_jerrycan.bin",
+      "plastic_jerrycan/1k/plastic_jerrycan_1k.gltf",
+      "plastic_jerrycan/1k/textures/plastic_jerrycan_arm_1k.jpg",
+      "plastic_jerrycan/1k/textures/plastic_jerrycan_diff_1k.jpg",
+      "plastic_jerrycan/1k/textures/plastic_jerrycan_nor_gl_1k.jpg",
+      "cement_bag/1k/cement_bag.bin",
+      "cement_bag/1k/cement_bag_1k.gltf",
+      "cement_bag/1k/textures/cement_bag_arm_1k.jpg",
+      "cement_bag/1k/textures/cement_bag_diff_1k.jpg",
+      "cement_bag/1k/textures/cement_bag_nor_gl_1k.jpg",
+      "trashbag/1k/textures/trashbag_arm_1k.jpg",
+      "trashbag/1k/textures/trashbag_diff_1k.jpg",
+      "trashbag/1k/textures/trashbag_nor_gl_1k.jpg",
+      "trashbag/1k/trashbag.bin",
+      "trashbag/1k/trashbag_1k.gltf",
+      "cardboard_box_01/1k/cardboard_box_01.bin",
+      "cardboard_box_01/1k/cardboard_box_01_1k.gltf",
+      "cardboard_box_01/1k/textures/cardboard_box_01_arm_1k.jpg",
+      "cardboard_box_01/1k/textures/cardboard_box_01_diff_1k.jpg",
+      "cardboard_box_01/1k/textures/cardboard_box_01_nor_gl_1k.jpg",
+      "wicker_basket_01/1k/textures/wicker_basket_01_arm_1k.jpg",
+      "wicker_basket_01/1k/textures/wicker_basket_01_diff_1k.jpg",
+      "wicker_basket_01/1k/textures/wicker_basket_01_nor_gl_1k.jpg",
+      "wicker_basket_01/1k/wicker_basket_01.bin",
+      "wicker_basket_01/1k/wicker_basket_01_1k.gltf",
+      "wooden_crate_01/1k/textures/wooden_crate_01_arm_1k.jpg",
+      "wooden_crate_01/1k/textures/wooden_crate_01_diff_1k.jpg",
+      "wooden_crate_01/1k/textures/wooden_crate_01_nor_gl_1k.jpg",
+      "wooden_crate_01/1k/wooden_crate_01.bin",
+      "wooden_crate_01/1k/wooden_crate_01_1k.gltf",
+      "small_lpg_tank/1k/small_lpg_tank.bin",
+      "small_lpg_tank/1k/small_lpg_tank_1k.gltf",
+      "small_lpg_tank/1k/textures/small_lpg_tank_arm_1k.jpg",
+      "small_lpg_tank/1k/textures/small_lpg_tank_diff_1k.jpg",
+      "small_lpg_tank/1k/textures/small_lpg_tank_nor_gl_1k.jpg"
+    ]
+  },
+  "polyhaven-models-vehicles-and-transport": {
+    "repo": "zuujis-cc0/polyhaven-models-vehicles-and-transport",
+    "commit": "9ba3ecc2d25c0c5129c88264a329eb88f70b51f8",
+    "files": [
+      "old_tyre/1k/old_tyre.bin",
+      "old_tyre/1k/old_tyre_1k.gltf",
+      "old_tyre/1k/textures/old_tyre_arm_1k.jpg",
+      "old_tyre/1k/textures/old_tyre_diff_1k.jpg",
+      "old_tyre/1k/textures/old_tyre_nor_gl_1k.jpg"
+    ]
+  },
+  "polyhaven-models-food-and-kitchen": {
+    "repo": "zuujis-cc0/polyhaven-models-food-and-kitchen",
+    "commit": "33cd0a1a44cb29ec77ebee0b752dbea59383dbcc",
+    "files": [
+      "bananas/1k/bananas.bin",
+      "bananas/1k/bananas_1k.gltf",
+      "bananas/1k/textures/bananas_arm_1k.jpg",
+      "bananas/1k/textures/bananas_diff_1k.jpg",
+      "bananas/1k/textures/bananas_nor_gl_1k.jpg",
+      "pot_enamel_01/1k/pot_enamel_01.bin",
+      "pot_enamel_01/1k/pot_enamel_01_1k.gltf",
+      "pot_enamel_01/1k/textures/pot_enamel_01_arm_1k.jpg",
+      "pot_enamel_01/1k/textures/pot_enamel_01_diff_1k.jpg",
+      "pot_enamel_01/1k/textures/pot_enamel_01_nor_gl_1k.jpg",
+      "yellow_onion/1k/textures/yellow_onion_arm_1k.jpg",
+      "yellow_onion/1k/textures/yellow_onion_diff_1k.jpg",
+      "yellow_onion/1k/textures/yellow_onion_nor_gl_1k.jpg",
+      "yellow_onion/1k/yellow_onion.bin",
+      "yellow_onion/1k/yellow_onion_1k.gltf"
+    ]
+  },
+  "polyhaven-models-weapons": {
+    "repo": "zuujis-cc0/polyhaven-models-weapons",
+    "commit": "77c53044515ea1a10c8d2749671a3f35d82d214a",
+    "files": [
+      "service_pistol/1k/service_pistol.bin",
+      "service_pistol/1k/service_pistol_1k.gltf",
+      "service_pistol/1k/textures/service_pistol_arm_1k.jpg",
+      "service_pistol/1k/textures/service_pistol_diff_1k.jpg",
+      "service_pistol/1k/textures/service_pistol_nor_gl_1k.jpg",
+      "machete/1k/machete.bin",
+      "machete/1k/machete_1k.gltf",
+      "machete/1k/textures/machete_arm_1k.jpg",
+      "machete/1k/textures/machete_diff_1k.jpg",
+      "machete/1k/textures/machete_nor_gl_1k.jpg"
+    ]
+  },
+  "polyhaven-models-leisure": {
+    "repo": "zuujis-cc0/polyhaven-models-leisure",
+    "commit": "f5dc817da202ce07aefe32d51ee96921c0daa909",
+    "files": [
+      "baseball_bat/1k/baseball_bat.bin",
+      "baseball_bat/1k/baseball_bat_1k.gltf",
+      "baseball_bat/1k/textures/baseball_bat_arm_1k.jpg",
+      "baseball_bat/1k/textures/baseball_bat_diff_1k.jpg",
+      "baseball_bat/1k/textures/baseball_bat_nor_gl_1k.jpg"
+    ]
+  },
+  "polyhaven-models-nature-2": {
+    "repo": "zuujis-cc0/polyhaven-models-nature-2",
+    "commit": "5f89c413a214d77895d7cfecb3fdc8d6fc48c1ea",
+    "files": [
+      "island_tree_02/1k/island_tree_02.bin",
+      "island_tree_02/1k/island_tree_02_1k.gltf",
+      "island_tree_02/1k/textures/island_tree_02_arm_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_branches_arm_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_branches_diff_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_branches_nor_gl_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_diff_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_leaves_arm_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_leaves_diff_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_leaves_nor_gl_1k.jpg",
+      "island_tree_02/1k/textures/island_tree_02_nor_gl_1k.jpg"
+    ]
+  },
+  "ambientcg-materials-painted-plaster": {
+    "repo": "zuujis-cc0/ambientcg-materials-painted-plaster",
+    "commit": "bb2de33f7c1f1c6ef99db3403e956233f9176754",
+    "files": [
+      "PaintedPlaster015/1K-JPG/PaintedPlaster015_1K-JPG_Color.jpg",
+      "PaintedPlaster015/1K-JPG/PaintedPlaster015_1K-JPG_NormalGL.jpg"
+    ]
   }
 }

@@ -53,6 +53,11 @@ for (const [name, [colour, normal, size]] of Object.entries(MATERIALS)) {
     .toFile(`${OUT}${name}_n.jpg`);
 }
 
+/* ---- Peeling paint: mixed into house walls where the paint is old ---- */
+const PEEL = 'ambientcg-materials-painted-plaster/PaintedPlaster015/1K-JPG/PaintedPlaster015_1K-JPG';
+await sharp(`${SRC}/${PEEL}_Color.jpg`).resize(768, 768).jpeg({ quality: 76, mozjpeg: true }).toFile(`${OUT}peel.jpg`);
+await sharp(`${SRC}/${PEEL}_NormalGL.jpg`).resize(512, 512).jpeg({ quality: 78, mozjpeg: true }).toFile(`${OUT}peel_n.jpg`);
+
 /* ---- Skies: HDR photo -> normal JPG, only the half above the horizon ---- */
 async function sky(file, out, exposure) {
   const buf = fs.readFileSync(`${SRC}/${file}`);
