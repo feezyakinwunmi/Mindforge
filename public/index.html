@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#15110d">
+  <title>ỌNÀ: free life in Eko</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e2a512'/><path d='M0 13h32M0 19h32' stroke='%23111' stroke-width='3'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Touch area: left side moves, right side looks around -->
+  <div id="touch"></div>
+  <div id="stick"><div id="knob"></div></div>
+
+  <!-- Status: map, money, health, wanted stars -->
+  <div id="hud" class="hide">
+    <div id="left">
+      <canvas id="map" width="208" height="208"></canvas>
+      <div class="bars">
+        <div class="bar health"><i id="hp"></i></div>
+        <div class="bar energy"><i id="en"></i></div>
+      </div>
+    </div>
+    <div id="right">
+      <div id="money">₦0</div>
+      <div id="clock">Day 1, 08:00</div>
+      <div id="stars"></div>
+      <div id="tools"><button id="mute" aria-label="Sound on or off">♪</button><button id="menu" aria-label="Open menu">≡</button></div>
+    </div>
+    <div id="goal" class="hide"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="bubble" class="hide"></div>
+    <div id="foe" class="hide"><span>Agbero</span><div class="bar"><i id="foeHp"></i></div></div>
+
+    <div id="walkBtns" class="btns">
+      <button data-btn="attack" class="b big">Fight</button>
+      <button data-btn="jump" class="b">Jump</button>
+      <button data-btn="run" class="b">Run</button>
+      <button data-btn="block" class="b small">Block</button>
+    </div>
+    <div id="driveBtns" class="btns hide">
+      <button data-btn="gas" class="b big">Go</button>
+      <button data-btn="brake" class="b">Brake</button>
+      <button data-btn="horn" class="b small">Horn</button>
+    </div>
+    <button id="use" data-btn="use" class="hide"><b></b></button>
+    <div id="speed" class="hide"></div>
+  </div>
+
+  <!-- Shops and choices -->
+  <section id="sheet" class="hide" role="dialog" aria-labelledby="sheetTitle">
+    <header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Close">✕</button></header>
+    <p id="sheetText"></p>
+    <div id="sheetList"></div>
+  </section>
+
+  <!-- Make your character -->
+  <section id="create" class="hide">
+    <div class="brand"><h1>ỌNÀ</h1><p>Free life in Eko</p></div>
+    <div class="maker">
+      <div class="rows" id="rows"></div>
+      <div class="go"><button id="random" class="ghost">Random</button><button id="play">Enter the street</button></div>
+    </div>
+  </section>
+
+  <div id="hurt"></div>
+  <div id="fade"><span></span></div>
+  <div id="load"><h1>ỌNÀ</h1><div class="bar"><i id="loadBar"></i></div><p id="loadText">Loading the street…</p></div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

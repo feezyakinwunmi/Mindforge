@@ -1,0 +1,13 @@
+{
+  "name": "ona-game",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node tools/fetch-sources.mjs && node tools/build-textures.mjs .sources && node tools/build-people.mjs .sources",
+    "bundle": "esbuild src/game.js --bundle --minify --target=es2020 --outfile=public/game.js",
+    "build": "npm run assets && npm run bundle",
+    "start": "npx serve public"
+  },
+  "dependencies": {"esbuild":"0.28.2","meshoptimizer":"1.3.0","sharp":"0.35.6","three":"0.188.0","three-mesh-bvh":"0.10.1"}
+}

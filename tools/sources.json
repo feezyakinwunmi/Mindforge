@@ -1,0 +1,72 @@
+{
+  "ph-metal": {
+    "repo": "zuujis-cc0/polyhaven-textures-metal",
+    "commit": "71e052980d6e7ef1adf83dadd58d993af5f93192",
+    "files": [
+      "rusty_corrugated_iron/1k/rusty_corrugated_iron_diff_1k.jpg",
+      "rusty_corrugated_iron/1k/rusty_corrugated_iron_nor_gl_1k.jpg",
+      "painted_metal_shutter/1k/painted_metal_shutter_diff_1k.jpg",
+      "painted_metal_shutter/1k/painted_metal_shutter_nor_gl_1k.jpg"
+    ]
+  },
+  "polyhaven-textures-concrete-2": {
+    "repo": "zuujis-cc0/polyhaven-textures-concrete-2",
+    "commit": "649af73ea794f276f17806c7ba4a4cd8b3021fe4",
+    "files": [
+      "grey_plaster_03/1k/grey_plaster_03_diff_1k.jpg",
+      "grey_plaster_03/1k/grey_plaster_03_nor_gl_1k.jpg",
+      "dirty_concrete/1k/dirty_concrete_diff_1k.jpg",
+      "dirty_concrete/1k/dirty_concrete_nor_gl_1k.jpg"
+    ]
+  },
+  "polyhaven-textures-ground-and-terrain": {
+    "repo": "zuujis-cc0/polyhaven-textures-ground-and-terrain",
+    "commit": "66e5a39d73bd7d1885ed74c5f93bc62cc9e568c0",
+    "files": [
+      "dirt_floor/1k/dirt_floor_diff_1k.jpg",
+      "dirt_floor/1k/dirt_floor_nor_gl_1k.jpg"
+    ]
+  },
+  "ambientcg-materials-asphalt": {
+    "repo": "zuujis-cc0/ambientcg-materials-asphalt",
+    "commit": "0b3aaed053f6d3e0f4cdd450841546e9e6c470a7",
+    "files": [
+      "Asphalt013/1K-JPG/Asphalt013_1K-JPG_Color.jpg",
+      "Asphalt013/1K-JPG/Asphalt013_1K-JPG_NormalGL.jpg"
+    ]
+  },
+  "polyhaven-hdris-pure-skies": {
+    "repo": "zuujis-cc0/polyhaven-hdris-pure-skies",
+    "commit": "fe4e7f18f2f4f589354a9b83a7ac3ba3b9495d6d",
+    "files": [
+      "kloofendal_48d_partly_cloudy_puresky/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+      "quarry_01_puresky/quarry_01_puresky_2k.hdr"
+    ]
+  },
+  "gltf-universal-animation-library": {
+    "repo": "J-Ponzo/gltf-universal-animation-library",
+    "commit": "e24c23cf2a1323488a3faa226ea7ea21f644b73e",
+    "files": [
+      "glTF/AnimationLibrary_Godot_Standard.gltf",
+      "glTF/AnimationLibrary_Godot_Standard.bin"
+    ]
+  },
+  "mpfb2": {
+    "repo": "makehumancommunity/mpfb2",
+    "commit": "113dd36d0fc07068651ce4a9b12e9afd437e0f8e",
+    "files": [
+      "src/mpfb/data/3dobjs/base.obj",
+      "src/mpfb/data/rigs/standard/rig.game_engine.json",
+      "src/mpfb/data/rigs/standard/weights.game_engine.json",
+      "src/mpfb/data/targets/macrodetails/african-male-young.target.gz",
+      "src/mpfb/data/targets/macrodetails/african-female-young.target.gz",
+      "src/mpfb/data/targets/macrodetails/universal-male-young-averagemuscle-averageweight.target.gz",
+      "src/mpfb/data/targets/macrodetails/universal-female-young-averagemuscle-averageweight.target.gz",
+      "src/mpfb/data/textures/mpfb_ears.jpg",
+      "src/mpfb/data/textures/mpfb_lips.jpg",
+      "src/mpfb/data/textures/mpfb_eyelids.jpg",
+      "src/mpfb/data/textures/mpfb_fingernails.jpg",
+      "src/mpfb/data/textures/mpfb_toenails.jpg"
+    ]
+  }
+}
