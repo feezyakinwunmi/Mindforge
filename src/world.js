@@ -18,6 +18,8 @@ import { Builder, Collision } from './builder.js';
 import { asset } from './people.js';
 import { propGeometry, propMaps } from './props.js';
 import { CROWN } from './tree-crown.js';
+import { adsTexture } from './ads.js';
+import { streetLife, crackTexture, SHORE } from './street-life.js';
 
 const C = (hex) => new THREE.Color(hex);
 const M4 = THREE.Matrix4, V3 = THREE.Vector3;
@@ -107,6 +109,28 @@ function drawDetails(g, glow) {
   });
 }
 
+/* The back wall of four kinds of shop, 256 x 256 each: provisions, clothes, phones and plastics, drinks. */
+function drawShops(g) {
+  const rect = (c, ...r) => { g.fillStyle = c; g.fillRect(...r); }, GOODS = ['#a82c22', '#c79a34', '#2b5f8e', '#d8d0bc', '#35764a', '#b55a28', '#5a3a6a', '#e0d9c6', '#7a1f2a'];
+  for (let s = 0; s < 4; s++) {
+    g.save(); g.translate(s * 256, 0); g.beginPath(); g.rect(0, 0, 256, 256); g.clip();
+    const q = g.createLinearGradient(0, 0, 0, 256); q.addColorStop(0, '#15100c'); q.addColorStop(1, '#33261a'); g.fillStyle = q; g.fillRect(0, 0, 256, 256);
+    if (s === 1) for (let r = 0; r < 2; r++) { rect('#8d8a84', 6, 22 + r * 104, 244, 3); for (let x = 10; x < 244; x += 13 + rnd() * 6) { const c = pick(GOODS), h = 60 + rnd() * 30, w = 17; rect(c, x, 27 + r * 104, w, h); rect('rgba(0,0,0,.28)', x + w - 4, 27 + r * 104, 4, h); rect('rgba(255,255,255,.14)', x + 3, 27 + r * 104, 3, h); if (rnd() < 0.4) for (let y = 34; y < h + 20; y += 9) rect('rgba(240,225,180,.4)', x, y + r * 104, w, 2); } }
+    else for (let r = 0; r < 5; r++) {
+      const y = 46 + r * 40; rect('#5a4630', 4, y, 248, 4);
+      for (let x = 7; x < 246;) {
+        const c = pick(GOODS), kind = s === 0 ? rnd() : s === 2 ? 0.75 : 0.45, w = 7 + rnd() * 9;
+        if (kind < 0.35) { const h = 16 + rnd() * 14; for (let i = 0; i < 3 && x < 246; i++) { rect(c, x, y - h, w, h); rect('rgba(255,245,220,.55)', x + 1, y - h * 0.62, w - 2, h * 0.24); rect('rgba(0,0,0,.3)', x + w - 2, y - h, 2, h); x += w + 1; } }        // packets
+        else if (kind < 0.6) { const h = 24 + rnd() * 6; for (let i = 0; i < 5 && x < 246; i++) { rect(c, x, y - h * 0.68, 7, h * 0.68); rect(c, x + 2, y - h, 3, h * 0.4); rect('#e9e2cc', x, y - h * 0.48, 7, h * 0.2); x += 9; } }                       // bottles
+        else { const d = 14 + rnd() * 12; g.fillStyle = c; g.beginPath(); g.ellipse(x + d / 2, y - d * 0.45, d / 2, d * 0.45, 0, 0, 7); g.fill(); rect('rgba(255,255,255,.2)', x + d * 0.25, y - d * 0.75, d * 0.2, d * 0.3); x += d + 2; }          // tins, bowls
+      }
+    }
+    for (let k = 0; k < 7; k++) { const x = 14 + k * 36; rect(pick(GOODS), x, 2, 12, 12 + rnd() * 18); } // sachets hanging from the roof
+    rect('#6b4a2c', 0, 226, 256, 30); rect('#8a6540', 0, 222, 256, 7);
+    g.restore();
+  }
+}
+
 const SIGNS = [
   ['IYA BASIRA', 'Food Canteen • Amala • Rice', '#b3261e', '#fff3d0'], ['WHOLESALE DEPOT', 'Drinks • Noodles • Rice', '#123f7a', '#fff'],
   ['TOLA STYLES', 'Clothes • Shoes • Caps', '#6a1b57', '#ffe3f4'], ['AUTO MART', 'Cars • Keke • Okada', '#111', '#f5c518'],
@@ -184,26 +208,38 @@ function roomShader(mat) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uGlow = glow;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vR; varying vec3 vRay; varying float vSeed;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vR; varying vec3 vRay;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vR = uv; vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz, n = normal, side = normalize(cross(vec3(0.0, 1.0, 0.0), n)), look = wp - cameraPosition;
-        vRay = vec3(dot(look, side), look.y, -dot(look, n)); vSeed = floor(wp.x / 2.0) * 3.1 + floor(wp.z / 2.0) * 7.7;`);
+        vRay = vec3(dot(look, side), look.y, -dot(look, n));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vR; varying vec3 vRay; varying float vSeed; uniform float uGlow; vec3 roomLight = vec3(0.0);`)
+      .replace('#include <common>', `#include <common>\nvarying vec2 vR; varying vec3 vRay; uniform float uGlow; vec3 roomLight = vec3(0.0);`)
       .replace('#include <map_fragment>', `
         vec3 size = vec3(2.7, 2.35, 2.3), p = vec3(vR * size.xy, 0.0), d = normalize(vRay); d.z = max(d.z, 0.03);
         vec3 t = vec3(((d.x > 0.0 ? size.x : 0.0) - p.x) / d.x, ((d.y > 0.0 ? size.y : 0.0) - p.y) / d.y, size.z / d.z);
         float near = min(t.x, min(t.y, t.z)); vec3 q = p + d * near; vec3 room;
-        vec2 cell = vec2(0.75, 0.0), sz = vec2(0.25, 0.5);
+        vec2 cell = vec2(floor(vColor.r * 4.0) * 0.25, 0.0), sz = vec2(0.25, 1.0);
         if (near == t.z) room = texture2D(map, cell + sz * clamp(vec2(q.x / size.x, q.y / size.y), 0.01, 0.99)).rgb;
         else if (near == t.x) room = texture2D(map, cell + sz * clamp(vec2(q.z / size.z, q.y / size.y), 0.01, 0.99)).rgb * 0.8;
         else room = d.y > 0.0 ? vec3(0.34, 0.33, 0.30) : vec3(0.20, 0.15, 0.11);
         float bulb = 1.0 / (0.55 + dot(q - vec3(size.x * 0.5, size.y, 1.2), q - vec3(size.x * 0.5, size.y, 1.2)) * 0.55);
         diffuseColor.rgb = room * mix(0.75, 0.3, q.z / size.z);
         roomLight = room * bulb * vec3(1.0, 0.82, 0.56) * (0.30 + uGlow * 1.9);`)
+      .replace('#include <color_fragment>', '') // the corner colour only says which shop it is
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += roomLight;');
   };
   return glow;
+}
+
+/* Hides what is right in front of the camera with a fine pattern of holes. */
+function fadeNear(mat, starts, gone) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+      float camGap = length(vViewPosition);
+      if (camGap < ${starts.toFixed(2)} && smoothstep(${gone.toFixed(2)}, ${starts.toFixed(2)}, camGap) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) + 0.001) discard;
+      #include <map_fragment>`);
+  };
+  mat.customProgramCacheKey = () => `fade${starts}`;
 }
 
 /* Leaves let sunlight through, so the shaded side of a tree glows a little. */
@@ -259,15 +295,21 @@ export async function createWorld(scene, renderer, quality) {
     sign: std({ map: canvas(1024, 1024, drawSigns), roughness: 0.55 }),
     leaf: std({ map: leaves, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75 }),
     props: std({ ...propMaps(), roughness: 0.62, metalness: 0.05 }),
-    shop: std({ map: details, roughness: 0.9 }),
+    shop: std({ map: canvas(1024, 256, drawShops), roughness: 0.9 }),
     goods: std({ map: canvas(256, 256, drawGoods), roughness: 0.4 }),
+    cloth: std({ roughness: 0.75, side: THREE.DoubleSide }),
+    ads: std({ map: adsTexture(quality.low ? 1024 : 2048), roughness: 0.6 }),
+    fruit: std({ roughness: 0.38 }),
     lamp: new THREE.MeshBasicMaterial({ color: '#555' }),
   };
   wallShader(mats.plaster, tex);
   const shopGlow = roomShader(mats.shop);
+  // things that come between you and the camera melt away: [starts, gone] in metres
+  fadeNear(mats.cloth, 3.6, 1.5); fadeNear(mats.paint, 1.3, 0.5); fadeNear(mats.ads, 2.2, 0.9);
   leafShader(mats.leaf);
   mats.leaf.userData.noShadow = quality.low;
-  for (const k of ['detail', 'sign', 'lamp', 'shop']) mats[k].userData.noShadow = true;
+  mats.paint.userData.noShadow = quality.low; // rails, poles and boards: many shapes, thin shadows
+  for (const k of ['detail', 'sign', 'lamp', 'shop', 'ads']) mats[k].userData.noShadow = true;
 
   const b = new Builder();
   const root = new THREE.Group();
@@ -366,7 +408,7 @@ export async function createWorld(scene, renderer, quality) {
       const x = -w / 2 + step * (i + 0.5);
       if (shops) {
         const open = signs?.[i] != null || rnd() < 0.4, sw = step - 0.6;
-        if (open) F.panel('shop', 'f', x, 0.06, d / 2 + 0.035, sw, 2.35, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+        if (open) F.panel('shop', 'f', x, 0.06, d / 2 + 0.035, sw, 2.35, [[0, 0], [1, 0], [1, 1], [0, 1]], C('#000').setScalar(({ 2: 0.3, 6: 0.55, 1: 0.8 }[signs?.[i]] ?? pick([0.05, 0.05, 0.3, 0.55, 0.8]))));
         else {
           // closed shop: a rolled-down shutter under its steel box, some with graffiti
           const tint = C(pick(['#dfe6e8', '#a9bfc6', '#86a594', '#cfc7b4', '#93a9bf', '#b98670']));
@@ -375,7 +417,8 @@ export async function createWorld(scene, renderer, quality) {
           F.box('paint', x, 0.03, d / 2 + 0.05, sw, 0.07, 0.05, DARK, { grime: false });
         }
         // door posts and a worn step in front
-        for (const k of [-1, 1]) F.box('plaster', x + k * (sw / 2 + 0.06), 0, d / 2 + 0.07, 0.14, 2.45, 0.14, wall, { tile: 4, skip: 'tb' });
+        const brand = C(pick(['#0f6b70', '#1a4590', '#a3281c', '#c58a1a', '#256b3a', '#7a2f5a'])), painted = life.rnd() < 0.6;
+        for (const k of [-1, 1]) F.box('plaster', x + k * (sw / 2 + 0.06), 0, d / 2 + 0.07, 0.16, 2.47, 0.14, painted ? brand : wall, { tile: 4, skip: 'tb' });
         F.box('concrete', x, 0, d / 2 + 0.2, sw, 0.09, 0.42, GREY, { tile: 2, grime: false });
         if (open && rnd() < 0.75) { const side = rnd() < 0.5 ? -1 : 1, [qx, qz] = F.at(x + side * (sw / 2 - 0.3), d / 2 + 0.42); const what = pick(['drumBlue', 'woodbox', 'carton', 'gas', 'chair', 'cement', 'jerrycan', 'basket']); prop(what, qx, 0.1, qz, rnd() * 6, what === 'chair' ? 0.95 : 1); if (what === 'carton') prop('carton', qx + 0.03, 0.44, qz, rnd() * 6, 0.9); }
         const sign = signs?.[i] ?? pick([6, 7, 8, 9, 10, 11, 12, 14]);
@@ -428,6 +471,7 @@ export async function createWorld(scene, renderer, quality) {
       b.solid(tx, H, tz, 1.3, 2, 1.3);
     }
     for (let i = 0; i < 2; i++) if (rnd() < 0.5) { const [x, z] = F.at(between(-w / 2 + 1, w / 2 - 2.5), between(-d / 2 + 1, d / 2 - 1)); for (const [dx, dz] of [[0, 0], [0.1, 0.12]]) b.geometry('paint', GEO.rod, place(x + dx, H + 0.55, z + dz, 1, 1.1, 1), IRON); }
+    life.house(F, w, d, H, n, step, { shops, main: Math.abs(cx) < 20 || Math.abs(cz) < 20 || cx > 40 });
     return F;
   }
 
@@ -451,13 +495,15 @@ export async function createWorld(scene, renderer, quality) {
   }
 
   /* ---------------- small street things ---------------- */
-  function umbrella(x, z, r, c1, c2, y = 2.35) {
-    b.geometry('paint', GEO.post, place(x, y / 2, z, 1, y, 1), C('#cfcabb'));
+  function umbrella(x, z, r, c1, c2, y = 2.35, floor = 0) {
+    // c1 can also be a list of colours that go round the umbrella
+    y += floor;
+    b.geometry('paint', GEO.post, place(x, floor + (y - floor) / 2, z, 1, y - floor, 1), C('#cfcabb'));
     for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2, c = ((i + 1) / 8) * Math.PI * 2, q = (t, rr, yy) => [x + Math.cos(t) * rr, yy, z + Math.sin(t) * rr], col = i % 2 ? c1 : c2;
-      b.quad('paint', q(c, r, y - 0.28), q(a, r, y - 0.28), q(a, r * 0.5, y + 0.06), q(c, r * 0.5, y + 0.06), square(1, 1, 1), col, [0.9, 0.9, 1, 1]);
-      b.quad('paint', q(c, r * 0.5, y + 0.06), q(a, r * 0.5, y + 0.06), [x, y + 0.24, z], [x, y + 0.24, z], square(1, 1, 1), col);
-      b.quad('paint', q(c, r, y - 0.42), q(a, r, y - 0.42), q(a, r, y - 0.28), q(c, r, y - 0.28), square(1, 1, 1), col, [0.8, 0.8, 0.9, 0.9]);
+      const a = (i / 8) * Math.PI * 2, c = ((i + 1) / 8) * Math.PI * 2, q = (t, rr, yy) => [x + Math.cos(t) * rr, yy, z + Math.sin(t) * rr], col = Array.isArray(c1) ? c1[i % c1.length] : i % 2 ? c1 : c2;
+      b.quad('cloth', q(c, r, y - 0.28), q(a, r, y - 0.28), q(a, r * 0.5, y + 0.06), q(c, r * 0.5, y + 0.06), square(1, 1, 1), col, [0.9, 0.9, 1, 1]);
+      b.quad('cloth', q(c, r * 0.5, y + 0.06), q(a, r * 0.5, y + 0.06), [x, y + 0.24, z], [x, y + 0.24, z], square(1, 1, 1), col);
+      b.quad('cloth', q(c, r, y - 0.42), q(a, r, y - 0.42), q(a, r, y - 0.28), q(c, r, y - 0.28), square(1, 1, 1), col, [0.8, 0.8, 0.9, 0.9]);
     }
   }
   const FRUIT = ['#ff4a36', '#ff6a2e', '#6fc04a', '#ffc933', '#ff9a40', '#c98a55', '#d84658', '#fff0c8'].map((h) => C(h).multiplyScalar(1.25));
@@ -528,6 +574,8 @@ export async function createWorld(scene, renderer, quality) {
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) if (j < ny - 1 || rnd() < 0.7) b.box('concrete', x + i * 0.47, j * 0.23, z + k * 0.24, 0.45, 0.22, 0.225, C(pick(['#c9c5ba', '#b5b1a6', '#d4d0c6'])), { tile: 1.7, grime: false });
     b.solid(x + (nx - 1) * 0.235, 0, z + (nz - 1) * 0.12, nx * 0.47, ny * 0.23, nz * 0.24);
   }
+
+  const life = streetLife({ b, place, prop, umbrella, quality, palm: (...a) => palm(...a) });
 
   /* ================================================================
    * Rows of buildings along the roads
@@ -615,18 +663,19 @@ export async function createWorld(scene, renderer, quality) {
   PLACES.plot = { name: 'Plot of land', x: -54.6, z: 31, hx: -47, hz: 31 };
 
   /* ---- outer ring, so the neighbourhood feels like part of a city ---- */
-  for (const [x, o] of [[-71.3, 1], [71.3, 3]]) row(x, -64, 128, o, { depth: 8.6, floorsFrom: [1, 2, 2, 3] });
+  for (const [x, o] of [[-71.3, 1]]) row(x, -64, 128, o, { depth: 8.6, floorsFrom: [1, 2, 2, 3] });
   for (const [z, o] of [[-71.3, 0], [71.3, 2]]) row(-64, z, 128, o, { alongX: true, floorsFrom: [1, 2, 2, 3] });
   for (const s of [-1, 1]) for (let i = -9; i <= 9; i++) {
     for (const [x, z] of [[s * between(86, 98), i * 10.5], [i * 10.5, s * between(86, 98)], [s * between(106, 128), i * 14], [i * 14, s * between(106, 128)]]) {
       const w = between(7, 11), d = between(7, 11), f = pick([1, 2, 2, 3, 4]);
       if (Math.abs(x) < 80 && Math.abs(z) < 80) continue;
+      if (x + w / 2 > SHORE - 4) continue; // the lagoon starts here
       if (f === 1) { bungalow(x, z, w, d, pick([0, 1, 2, 3])); continue; }
       b.box('plaster', x, 0, z, w, f * 3.1, d, pick(WALLS), { tile: 5 });
       for (let k = 0; k < f; k++) for (const u of [-w / 4, w / 4]) { const zz = z - Math.sign(z || 1) * (d / 2 + 0.03); if (z < 0) b.quad('detail', [x + u - 0.6, k * 3.1 + 1, zz], [x + u + 0.6, k * 3.1 + 1, zz], [x + u + 0.6, k * 3.1 + 2.1, zz], [x + u - 0.6, k * 3.1 + 2.1, zz], atlas(0)); else b.quad('detail', [x + u + 0.6, k * 3.1 + 1, zz], [x + u - 0.6, k * 3.1 + 1, zz], [x + u - 0.6, k * 3.1 + 2.1, zz], [x + u + 0.6, k * 3.1 + 2.1, zz], atlas(1)); }
     }
   }
-  for (let i = 0; i < 46; i++) { const a = rnd() * 6.28, r = between(84, 135); (rnd() < 0.6 ? palm : tree)(Math.cos(a) * r, Math.sin(a) * r, between(8, 13)); }
+  for (let i = 0; i < 46; i++) { const a = rnd() * 6.28, r = between(84, 135); if (Math.cos(a) * r < SHORE - 5) (rnd() < 0.6 ? palm : tree)(Math.cos(a) * r, Math.sin(a) * r, between(8, 13)); }
 
   /* ================================================================
    * Kerbs, drains, road paint, power lines, lamps
@@ -683,6 +732,12 @@ export async function createWorld(scene, renderer, quality) {
   for (const q of [...b.solids]) if (q.tag === 'house' && Math.abs(q.x0) < 78 && Math.abs(q.z0) < 78) for (let i = 0; i < 5; i++) { const e = pick([0, 1, 2, 3]), t = rnd(); const [x, z] = e === 0 ? [q.x0 - 0.2, q.z0 + (q.z1 - q.z0) * t] : e === 1 ? [q.x1 + 0.2, q.z0 + (q.z1 - q.z0) * t] : e === 2 ? [q.x0 + (q.x1 - q.x0) * t, q.z0 - 0.2] : [q.x0 + (q.x1 - q.x0) * t, q.z1 + 0.2]; if (Math.abs(x) < 11) continue; grass(x, z); if (rnd() < 0.5) grass(x + between(-0.5, 0.5), z + between(-0.5, 0.5)); }
   for (let i = 0; i < 150; i++) { const x = between(-56, 56), z = between(-56, 56); if (Math.abs(x) < 10.5 || Math.abs(z) < 9 || b.solids.some((q) => x > q.x0 - 0.3 && x < q.x1 + 0.3 && z > q.z0 - 0.3 && z < q.z1 + 0.3)) continue; grass(x, z); grass(x + 0.3, z + 0.2); }
 
+  life.roadside();
+  const boats = new Builder(), boatGroup = new THREE.Group();
+  life.waterfront(boats);
+  boats.finish(mats, boatGroup);
+  root.add(boatGroup);
+
   b.finish(mats, root);
 
   /* ================================================================
@@ -693,17 +748,27 @@ export async function createWorld(scene, renderer, quality) {
     const s = 1024 / MASK, X = (v) => (v + MASK / 2) * s;
     g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#f00'; g.filter = 'blur(1.6px)';
     ROADS.at.forEach((c, i) => { const hx = ROADS.halfX[i], hz = ROADS.halfZ[i]; g.fillRect(X(c - hx), X(-60 - 4), hx * 2 * s, 128 * s); g.fillRect(X(-64), X(c - hz), 128 * s, hz * 2 * s); });
-    g.fillRect(X(20), X(-56), 22 * s, 11 * s);
+    g.fillRect(X(20), X(-56), 22 * s, 11 * s); g.fillRect(X(63), X(-62), 9 * s, 124 * s);
     g.globalCompositeOperation = 'lighter'; g.filter = 'blur(2.4px)'; g.fillStyle = '#0f0';
     for (let i = 0; i < 85; i++) { const r = ROADS.at[i % 3], a = between(-58, 58), o = between(-1, 1) * (i % 3 === 1 ? 6 : 4.5), [x, z] = i % 2 ? [r + o, a] : [a, r + o]; g.save(); g.translate(X(x), X(z)); g.rotate(rnd() * 3); g.beginPath(); g.ellipse(0, 0, between(2, 8), between(1.5, 4), 0, 0, 7); g.fill(); g.restore(); }
   });
-  mask.colorSpace = THREE.NoColorSpace; mask.flipY = false;
+  mask.colorSpace = THREE.NoColorSpace;
+  const cracks = crackTexture(quality.low ? 256 : 512);
+  // where the tar has broken: big tired areas, and potholes in the middle of them
+  const damage = canvas(1024, 1024, (g) => {
+    const s = 1024 / MASK, X = (v) => (v + MASK / 2) * s;
+    g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.globalCompositeOperation = 'lighter';
+    const spot = (x, z, r, c) => { const q = g.createRadialGradient(X(x), X(z), 0, X(x), X(z), r * s); q.addColorStop(0, c); q.addColorStop(0.55, c); q.addColorStop(1, '#000'); g.fillStyle = q; g.beginPath(); g.arc(X(x), X(z), r * s, 0, 7); g.fill(); };
+    for (let i = 0; i < 130; i++) { const r = ROADS.at[i % 3], a = between(-62, 62), o = between(-1, 1) * (i % 3 === 1 ? 7 : 4.5), [x, z] = i % 2 ? [r + o, a] : [a, r + o]; spot(x, z, between(3, 7), '#a00000'); for (let q = 0; q < 3; q++) if (rnd() < 0.6) spot(x + between(-1.6, 1.6), z + between(-1.6, 1.6), between(0.7, 1.7), '#30c000'); }
+    for (let i = 0; i < 26; i++) { const x = between(64, 74), z = between(-58, 58); spot(x, z, between(2, 6), '#a00000'); if (i % 2) spot(x, z, between(0.7, 1.6), '#30c000'); }
+  });
+  damage.colorSpace = THREE.NoColorSpace; damage.flipY = false; mask.flipY = false;
   const groundMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   groundMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uMask: { value: mask }, uDirt: { value: tex.dirt }, uDirtN: { value: tex.dirt_n }, uTar: { value: tex.asphalt }, uTarN: { value: tex.asphalt_n } });
+    Object.assign(sh.uniforms, { uMask: { value: mask }, uDirt: { value: tex.dirt }, uDirtN: { value: tex.dirt_n }, uTar: { value: tex.asphalt }, uTarN: { value: tex.asphalt_n }, uCrack: { value: cracks }, uDamage: { value: damage } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D uMask, uDirt, uDirtN, uTar, uTarN;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform sampler2D uMask, uDirt, uDirtN, uTar, uTarN, uCrack, uDamage;' + NOISE)
       .replace('#include <map_fragment>', `
         vec3 m = texture2D(uMask, vW / ${MASK.toFixed(1)} + 0.5).rgb;
         vec3 big = texture2D(uDirt, vW / 31.0).rgb;
@@ -712,21 +777,57 @@ export async function createWorld(scene, renderer, quality) {
         float road = smoothstep(0.42, 0.62, m.r + rough * 0.55);
         float pud = smoothstep(0.34, 0.5, m.g + rough * 0.35) ;
         d = mix(vec3(dot(d, vec3(0.33))), d, 0.72) * (0.55 + big.g * 0.72) * vec3(0.92, 0.86, 0.80);
-        vec3 t = texture2D(uTar, vW / 5.0).rgb * (1.25 + big.g * 0.9);
-        t = mix(t, d * 0.9, smoothstep(0.98, 0.6, m.r) * 0.55 + clamp(rough, 0.0, 1.0) * 0.5);
+        vec3 t = texture2D(uTar, vW / 5.0).rgb * (0.62 + big.g * 0.5) * vec3(0.95, 0.98, 1.04);
+        // cracks, loose plates and potholes
+        vec3 hurt = texture2D(uDamage, vW / 256.0 + 0.5).rgb;
+        vec4 crack = texture2D(uCrack, vW / 5.6);
+        float broken = smoothstep(0.22, 0.52, hurt.r + rough * 0.45 + (wn(vW * 0.9) - 0.5) * 0.35) * road;
+        float hole = smoothstep(0.42, 0.62, hurt.g + (crack.g - 0.5) * 0.35 + rough * 0.25) * road;
+        float line = crack.r * mix(smoothstep(0.72, 1.0, big.g + 0.45) * 0.35, 1.0, broken);
+        t *= mix(1.0, 0.86 + crack.g * 0.3, broken);
+        t = mix(t, vec3(0.030, 0.027, 0.025), line * 0.78 * road);
+        t = mix(t, mix(vec3(0.075, 0.068, 0.062), d * 0.5, 0.25) * (0.75 + crack.g * 0.5), hole);
+        t *= 1.0 - smoothstep(0.3, 0.42, hurt.g + (crack.g - 0.5) * 0.35 + rough * 0.25) * (1.0 - hole) * 0.35; // dark rim
+        t = mix(t, d * 0.8, smoothstep(0.98, 0.6, m.r) * 0.5 + clamp(rough, 0.0, 1.0) * 0.28);
         vec3 col = mix(d, t, road);
         col = mix(col, col * vec3(0.34, 0.30, 0.27), pud);
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(0.97, 0.82, road), 0.06, smoothstep(0.5, 1.0, pud));')
       .replace('#include <normal_fragment_maps>', `
         vec3 gn = mix(texture2D(uDirtN, vW / 3.6).xyz, texture2D(uTarN, vW / 5.0).xyz, road) * 2.0 - 1.0;
-        gn.xy *= 1.1 * (1.0 - pud);
+        gn.xy *= 1.1;
+        gn.xy += (crack.ba * 2.0 - 1.0) * max(broken, hole) * 1.5;
+        gn.xy *= 1.0 - pud;
         normal = normalize((viewMatrix * vec4(gn.x, gn.z, -gn.y, 0.0)).xyz);`);
   };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520, 8, 8), groundMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SHORE + 260, 520, 8, 8), groundMat);
+  ground.position.x = (SHORE - 260) / 2;
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   root.add(ground);
+
+  /* ================================================================
+   * The lagoon: small waves made from two moving layers, and the sky in it
+   * ================================================================ */
+  const waterTime = { value: 0 };
+  const waterMat = new THREE.MeshStandardMaterial({ color: '#16353c', roughness: 0.16, metalness: 0, envMapIntensity: 1.15 });
+  waterMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = waterTime;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT;${NOISE}
+        float wave(vec2 p) { return wn(p * 0.55 + vec2(uT * 0.35, uT * 0.12)) + wn(p * 1.3 - vec2(uT * 0.28, uT * 0.5)) * 0.55 + wn(p * 3.4 + vec2(uT * 0.8, -uT * 0.4)) * 0.22; }`)
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(0.075, 0.085, 0.060), diffuseColor.rgb, smoothstep(75.0, 88.0, vW.x));')
+      .replace('#include <normal_fragment_maps>', `
+        float far = length(vW - cameraPosition), e = 0.12 + far * 0.004, h0 = wave(vW.xz);
+        vec2 sl = vec2(wave(vW.xz + vec2(e, 0.0)) - h0, wave(vW.xz + vec2(0.0, e)) - h0) / e * 0.24 / (1.0 + far * 0.012);
+        normal = normalize((viewMatrix * vec4(-sl.x, 1.0, -sl.y, 0.0)).xyz);`);
+  };
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(360, 760), waterMat);
+  water.rotation.x = -Math.PI / 2; water.position.set(SHORE + 180, -0.72, 0); water.receiveShadow = true;
+  root.add(water);
+  const horizon = life.horizon();
+  root.add(horizon);
 
   /* ================================================================
    * Sky, sun and time of day
@@ -745,7 +846,7 @@ export async function createWorld(scene, renderer, quality) {
         vec3 c = mix(texture2D(uDay, uv).rgb, texture2D(uDusk, uv).rgb, uMix) * uTint;
         vec2 sp = vec2(uv.x * 620.0, uv.y * 200.0), g = floor(sp);
         c += step(0.988, h(g)) * uNight * h(g + 3.0) * smoothstep(0.1, 0.5, d.y) * smoothstep(0.16, 0.04, length(fract(sp) - 0.5));
-        c = mix(c, c * 1.18 / (1.06 - 0.62 * min(c, vec3(1.0))), uPost); // brighter when the picture is finished by post.js
+        c = mix(c, c * 1.06 / (1.06 - 0.58 * min(c, vec3(1.0))), uPost); // brighter when the picture is finished by post.js
         c = mix(c, uHaze, 1.0 - smoothstep(-0.02, 0.17, d.y));
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -766,7 +867,7 @@ export async function createWorld(scene, renderer, quality) {
   const R = quality.low ? 26 : 34;
   Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 160 });
   scene.add(hemi, sun, sun.target);
-  scene.fog = new THREE.FogExp2('#ccc', 0.0062);
+  scene.fog = new THREE.FogExp2('#ccc', 0.0044);
 
   // reflections for puddles, windscreens and metal
   const pm = new THREE.PMREMGenerator(renderer);
@@ -788,9 +889,9 @@ export async function createWorld(scene, renderer, quality) {
   /* Colours through the day: [hour, sun colour, sun power, sky light, haze, sky picture mix, sky tint, night] */
   const KEYS = [
     [0, '#9db4ea', 1.7, 2.3, '#141b2b', 1, '#141f38', 1], [5.4, '#9db4ea', 1.5, 2.1, '#1c2436', 1, '#1c2744', 0.9],
-    [6.6, '#ffb071', 2.0, 0.75, '#d9ad88', 1, '#ffd9bb', 0], [8.5, '#ffe3bd', 3.5, 1.0, '#cfd3d2', 0.25, '#ffffff', 0],
-    [12.5, '#fff3de', 4.0, 1.15, '#c9d3da', 0, '#ffffff', 0], [15.8, '#ffe2b0', 3.9, 1.0, '#d6cdbb', 0.1, '#fff6ea', 0],
-    [17.6, '#ffb262', 3.5, 0.78, '#dcae7e', 0.75, '#ffe0bd', 0], [18.7, '#ff7e3c', 1.5, 0.5, '#a8654a', 1, '#e08a62', 0.1],
+    [6.6, '#ffb071', 2.0, 0.75, '#d9ad88', 1, '#ffd9bb', 0], [8.5, '#ffe6c4', 4.1, 0.72, '#a9bccb', 0.1, '#ffffff', 0],
+    [12.5, '#fff4e2', 4.6, 0.8, '#a6bccf', 0, '#ffffff', 0], [16.4, '#ffe7c0', 4.5, 0.66, '#a9b6bf', 0.04, '#fffaf2', 0],
+    [17.8, '#ffb870', 3.7, 0.6, '#cfa684', 0.7, '#ffe0bd', 0], [18.7, '#ff7e3c', 1.5, 0.5, '#a8654a', 1, '#e08a62', 0.1],
     [19.6, '#9db4ea', 1.5, 2.0, '#23263a', 1, '#232c50', 0.8], [24, '#9db4ea', 1.7, 2.3, '#141b2b', 1, '#141f38', 1],
   ].map((k) => [k[0], C(k[1]), k[2], k[3], C(k[4]), k[5], C(k[6]), k[7]]);
   const tmp = new THREE.Color(), dir = new V3();
@@ -800,6 +901,8 @@ export async function createWorld(scene, renderer, quality) {
     const a = KEYS[i], c = KEYS[i + 1], t = (hour - a[0]) / (c[0] - a[0]), L = (k) => a[k] + (c[k] - a[k]) * t;
     sun.color.copy(a[1]).lerp(c[1], t); sun.intensity = L(2); hemi.intensity = L(3) * 1.5;
     scene.fog.color.copy(tmp.copy(a[4]).lerp(c[4], t));
+    horizon.material.uniforms.uHaze.value.copy(scene.fog.color); horizon.material.uniforms.uLand.value.copy(sun.color).multiplyScalar(0.035 * L(2)).multiply(tmp.set('#8fb0b8')); horizon.position.x = focus.x * 0.6; horizon.position.z = focus.z * 0.6;
+    waterTime.value = performance.now() / 1000 % 3600; boatGroup.position.y = -0.04 + Math.sin(waterTime.value * 0.9) * 0.05;
     const u = skyMat.uniforms; u.uHaze.value.copy(scene.fog.color); u.uMix.value = L(5); u.uTint.value.copy(a[6]).lerp(c[6], t); u.uNight.value = L(7);
     hemi.color.set('#bcd3ee').lerp(tmp.set('#e9c7a6'), L(5) * (1 - L(7))); if (L(7) > 0.3) hemi.color.set('#6f86b8');
 
@@ -817,7 +920,7 @@ export async function createWorld(scene, renderer, quality) {
     scene.environmentIntensity = 0.55 * (1 - L(7) * 0.5);
   }
 
-  const world = { builder: b, collision: new Collision(b), mats, root, setTime, sun, tex, frame, atlas, signUV, place, GEO, roofs, skyMat, home: null };
+  const world = { life, builder: b, collision: new Collision(b), mats, root, setTime, sun, tex, frame, atlas, signUV, place, GEO, roofs, skyMat, home: null };
 
   /* ================================================================
    * Your own house, built one stage at a time

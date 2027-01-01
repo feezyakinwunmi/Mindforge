@@ -4,10 +4,11 @@
  * of junctions; each vehicle follows the right-hand lane and picks a random
  * turn at every junction.
  */
-import { Vehicle, CAR_COLOURS } from './vehicles.js';
+import { Vehicle, CAR_COLOURS, BUS_COLOURS } from './vehicles.js';
 import { Character, randomLook } from './people.js';
 import { ROADS } from './world.js';
 
+const OKADA_COLOURS = ['#a3201a', '#244a9a', '#17181c', '#1f6a3a'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const near = (i, j) => [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]].filter(([a, b]) => a >= 0 && a < 3 && b >= 0 && b < 3);
 
@@ -25,10 +26,11 @@ export class Traffic {
     const p = this.g.player.p; let a;
     for (let t = 0; t < 12; t++) { a = [Math.floor(Math.random() * 3), Math.floor(Math.random() * 3)]; if (Math.hypot(ROADS.at[a[0]] - p.x, ROADS.at[a[1]] - p.z) > 42) break; }
     const b = pick(near(...a)), L = lane(a, b);
-    if (this.g.vehicles.some((v) => Math.hypot(v.x - L.s[0], v.z - L.s[1]) < 9)) return;
-    const type = pick(['danfo', 'danfo', 'keke', 'keke', 'car', 'car', 'okada']), v = new Vehicle(type, type === 'car' ? pick(CAR_COLOURS) : undefined);
-    v.x = L.s[0]; v.z = L.s[1]; v.yaw = Math.atan2(L.dx, L.dz); v.ai = { a, b, pts: [L.e], top: { danfo: 9, keke: 7, car: 10, okada: 10 }[type] * (0.85 + Math.random() * 0.3), stuck: 0 };
+    if (this.g.vehicles.some((v) => Math.hypot(v.x - L.s[0], v.z - L.s[1]) < 11)) return;
+    const type = pick(['danfo', 'danfo', 'keke', 'keke', 'okada', 'okada', 'okada', 'taxi', 'car', 'bus']), v = new Vehicle(type, type === 'car' ? pick(CAR_COLOURS) : type === 'bus' ? pick(BUS_COLOURS) : type === 'okada' ? pick(OKADA_COLOURS) : undefined);
+    v.x = L.s[0]; v.z = L.s[1]; v.yaw = Math.atan2(L.dx, L.dz); v.ai = { a, b, pts: [L.e], top: { danfo: 9, keke: 7, car: 10, okada: 10, taxi: 10, bus: 7.5 }[type] * (0.85 + Math.random() * 0.3), stuck: 0 };
     if (type === 'keke' || type === 'okada') { v.npc = new Character({ ...randomLook('male'), hair: type === 'okada' ? 'cap' : 'lowcut' }, 'low'); seat(v, v.npc); v.npc.play(v.spec.sit); v.npc.update(0.01); }
+    if (type === 'okada' && this.cars.filter((c) => c.mate).length < 3 && Math.random() < 0.7) { v.mate = new Character(randomLook(), 'low'); v.body.add(v.mate.group); v.mate.group.position.set(0, 0.46, -0.52); v.mate.play('sit'); v.mate.update(0.01); } // a passenger on the back
     v.driver = 'ai'; this.g.addVehicle(v); this.cars.push(v);
   }
 
@@ -39,7 +41,7 @@ export class Traffic {
     v.ai.pts.push(L2.e); v.ai.a = b; v.ai.b = c; v.ai.slow = straight ? 1 : 0.5;
   }
 
-  release(v) { this.cars = this.cars.filter((c) => c !== v); v.ai = null; if (v.npc) { v.body.remove(v.npc.group); v.npc.dispose(); v.npc = null; } v.driver = null; }
+  release(v) { this.cars = this.cars.filter((c) => c !== v); v.ai = null; if (v.npc) { v.body.remove(v.npc.group); v.npc.dispose(); v.npc = null; } if (v.mate) { v.body.remove(v.mate.group); v.mate.dispose(); v.mate = null; } v.driver = null; }
 
   update(dt) {
     const g = this.g, pl = g.player;

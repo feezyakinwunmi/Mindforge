@@ -18,6 +18,7 @@ import { loadProps, propMesh } from './props.js';
 import { ITEMS, Bag, itemMesh } from './items.js';
 import { PoliceCars } from './police-cars.js';
 import { Post } from './post.js';
+import { Crowd } from './crowd.js';
 
 /* ================================================================
  * Numbers you can tune
@@ -41,11 +42,12 @@ const DAY_SECONDS = 1080; // one full day in the game lasts 18 minutes
 const SAVE_KEY = 'ona-save-1';
 const GFX_KEY = 'ona-graphics';
 
-/* Picture quality. ratio = sharpness, ao = contact shadows, crowd = people on the street */
+/* Picture quality. ratio = sharpness, ao = contact shadows, crowd = full people who are always awake (crowd.js adds many more), traffic = moving vehicles,
+   small and far = metres at which small things, and then vehicles and people, are no longer drawn */
 const LEVELS = {
-  low: { ratio: 1.25, post: false, ao: false, shadow: 1024, crowd: 10 },
-  medium: { ratio: 1.75, post: true, ao: false, shadow: 2048, crowd: 15 },
-  high: { ratio: 2, post: true, ao: true, shadow: 2048, crowd: 19 },
+  low: { ratio: 1.25, post: false, ao: false, shadow: 1024, crowd: 3, traffic: 5, small: 30, far: 52 },
+  medium: { ratio: 1.75, post: true, ao: false, shadow: 2048, crowd: 4, traffic: 9, small: 52, far: 85 },
+  high: { ratio: 2, post: true, ao: true, shadow: 2048, crowd: 5, traffic: 13, small: 66, far: 130 },
 };
 
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
@@ -79,7 +81,8 @@ class Game {
     this.sound = new Sound();
     this.time = 0; this.tollAt = 12; this.heat = 0; this.people = []; this.vehicles = []; this.props = []; this.resist = 0; this.gunfire = 0;
     progress(0.15, 'Bringing out the people…');
-    await Promise.all([loadPeople(), loadProps()]);
+    this.crowd = new Crowd(this);
+    await Promise.all([loadPeople(), loadProps(), this.crowd.load()]);
     progress(0.5, 'Building the street…');
     await new Promise((f) => setTimeout(f, 30));
     this.world = await createWorld(this.scene, r, this.quality);
@@ -93,7 +96,7 @@ class Game {
     this.makePlayer();
     this.makeStreet();
     this.makeEffects();
-    this.traffic = new Traffic(this, this.quality.low ? 5 : 8);
+    this.traffic = new Traffic(this, 5);
     this.police = new PoliceCars(this);
 
     addEventListener('resize', () => this.resize());
@@ -123,7 +126,7 @@ class Game {
   /** Switches picture quality while the game is running. */
   setLevel(name) {
     const L = LEVELS[name], gl = this.renderer, can = gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float');
-    this.quality.level = name; this.quality.crowd = L.crowd;
+    this.quality.level = name; this.quality.crowd = L.crowd; this.traffic.count = L.traffic; this.crowd.setLevel(name);
     this.ratio = Math.min(devicePixelRatio || 1, L.ratio);
     this.usePost = L.post && can; this.post.useAO = L.ao && can;
     this.world.skyMat.uniforms.uPost.value = this.usePost ? 1 : 0;
@@ -163,7 +166,7 @@ class Game {
    * The player
    * ================================================================ */
   makePlayer() {
-    const look = this.save.look ?? { ...randomLook('male'), hair: 'lowcut', top: 'tee', topColour: '#6a6d70', topPattern: 0, bottom: 'trousers', bottomColour: '#2b3a52', bottomPattern: 0, shoes: 'slides', shoeColour: '#17181b', skin: SKIN_TONES[2], size: 1, width: 1 };
+    const look = this.save.look ?? { ...randomLook('male'), hair: 'lowcut', top: 'tee', topColour: '#7c1216', topPattern: 0, print: true, bottom: 'trousers', bottomColour: '#2b3a52', bottomPattern: 0, shoes: 'slides', shoeColour: '#17181b', skin: SKIN_TONES[2], size: 1, width: 1 };
     const ch = new Character(look, 'high');
     this.scene.add(ch.group);
     this.player = { ch, look, p: new THREE.Vector3(), yaw: Math.PI, vy: 0, ground: true, speed: 0, vehicle: null, weapon: null, busy: 0, stun: 0, combo: 0, air: 0, ko: false, carry: null };
@@ -208,6 +211,7 @@ class Game {
     row('Top', list('top', TOPS, { tee: 'T-shirt', longSleeve: 'Long sleeve' }));
     row('Top colour', dots('topColour', CLOTH_COLOURS));
     row('Pattern', list('topPattern', [0, 1, 2, 3], { 0: 'Plain', 1: 'Ankara', 2: 'Stripes', 3: 'Check' }));
+    row('Back print', [['None', false], ['EKO', true]].map(([label, v]) => ({ label, on: !!L.print === v, set: () => (L.print = v) })));
     if (L.topPattern || L.bottomPattern) row('2nd colour', dots('accent', CLOTH_COLOURS));
     row('Bottom', BOTTOMS[L.body].map((v) => ({ label: { trousers: 'Trousers', shorts: 'Shorts', wrapper: 'Wrapper' }[v], on: L.bottom === v, set: () => { L.bottom = v; L.bottomPattern = v === 'wrapper' ? 1 : 0; } })));
     row('Colour', dots('bottomColour', L.bottom === 'wrapper' ? CLOTH_COLOURS : TROUSER_COLOURS));
@@ -249,6 +253,17 @@ class Game {
     const park = (type, x, z, yaw, colour) => { const v = new Vehicle(type, colour); Object.assign(v, { x, z, yaw }); this.addVehicle(v); return v; };
     park('danfo', 12.4, -30, Math.PI); park('danfo', 12.6, -36.5, Math.PI + 0.06); park('okada', 9.2, 12, 2.2, '#244a72'); park('okada', -8.4, -14, -1.9); park('keke', -8.2, 23, 0.1); park('car', -51.5, 22, 0, '#3f5a46');
     park('keke', 27, 49.5, Math.PI); park('car', 36.5, 49.5, Math.PI - 0.15, '#e9e7df'); park('okada', 34, 48.8, 2.8);
+
+    /* ---- okada riders waiting for passengers at the junctions ---- */
+    this.crowd.build(!this.quality.low);
+    const VEST = ['#b8c81a', '#c9d220', '#e07a1a'];
+    const okadas = (x, z, dx, dz, yaw, n) => { for (let i = 0; i < n; i++) { const v = park('okada', x + dx * i, z + dz * i, yaw + (Math.random() - 0.5) * 0.3, pick(['#a3201a', '#244a9a', '#17181c', '#1f6a3a'])); if (i % 4 !== 3) { const [sx, sy, sz] = v.seatPoint, s = Math.sin(v.yaw), c = Math.cos(v.yaw); this.crowd.stand(v.x + sx * c + sz * s, sy, v.z - sx * s + sz * c, v.yaw, 'drive', { bike: v, body: 'male', vest: pick(VEST) }); } } };
+    okadas(9.6, -5, 1.05, 0, 0.1, 6); okadas(-9.8, 5, -1.05, 0, Math.PI, 6); okadas(5.9, 10.4, 0, 1.05, -1.6, 4); okadas(-5.9, -10.6, 0, -1.05, 1.6, 4); okadas(66.2, -9, 0, -1.05, 1.5, 7); okadas(66.2, 10, 0, 1.05, 1.5, 6);
+    /* ---- the bus park by the lagoon, and cars left along the streets ---- */
+    for (const [z, c] of [[-50, '#1c3f9c'], [-41, '#c4511a'], [-15.5, '#1c3f9c'], [30.5, '#1d6a4a'], [39.5, '#1c3f9c'], [48.5, '#a11d18']]) park('bus', 69.2 + Math.random() * 0.5, z, z % 2 ? 0 : Math.PI, c);
+    for (const [x, z, y] of [[66.4, -47, 0], [66.3, 34, 0.05], [66.5, 53, 0]]) park('danfo', x, z, y);
+    for (const [x, z, y, t] of [[-5.9, -28, 0, 'taxi'], [-5.9, 29, 0, 'car'], [5.9, 29, Math.PI, 'taxi'], [5.9, -25, Math.PI, 'danfo'], [-32, 4.9, 1.57, 'car'], [31, -4.9, -1.57, 'taxi'], [-13, -4.9, -1.57, 'keke'], [13.5, 4.9, 1.57, 'keke'], [57, -20, Math.PI, 'taxi'], [-57, -33, 0, 'car']]) park(t, x, z, y, t === 'car' ? pick(['#b9bcc0', '#1b1c1f', '#7a1a1a', '#244a72']) : undefined);
+    for (const s of this.world.life.spots) if (!this.world.builder.solids.some((q) => q.tag !== 'edge' && q.tag !== 'kerb' && q.y0 < s.y + 1 && q.h1 > s.y + 0.3 && s.x > q.x0 - 0.1 && s.x < q.x1 + 0.1 && s.z > q.z0 - 0.1 && s.z < q.z1 + 0.1)) { const { x, y, z, yaw, move, ...more } = s; this.crowd.stand(x, this.world.collision.ground(x, z, y + 0.3), z, yaw, move, more); }
 
     // people who give out work
     for (const [x, z, yaw] of [[-13.2, 37.2, 2.6], [-8.3, -24.2, 1.6], [28.4, 47.6, 0], [20.2, -18.2, 2.2], [11.9, -33.4, -1.4], [9.7, 15.6, -1.6]]) { const n = new Person(this); n.mood = 'sell'; n.stay = true; n.boss = true; n.yaw = yaw; n.p.set(x, this.world.collision.ground(x, z, 1), z); this.people.push(n); }
@@ -306,7 +321,7 @@ class Game {
     const put = (x, y, z, w, l, yaw) => { if (k < 64) this.blobs.setMatrixAt(k++, M.compose(P.set(x, y + 0.02, z), Q.setFromAxisAngle(UP, yaw), S.set(w, 1, l))); };
     if (!this.player.vehicle && this.player.ground) put(this.player.p.x, this.player.p.y, this.player.p.z, 1, 1, 0);
     for (const n of this.people) if ((n.dist ?? 0) < 32) put(n.p.x, n.p.y, n.p.z, n.mood === 'down' ? 1.7 : 1, n.mood === 'down' ? 1.7 : 1, 0);
-    for (const v of this.vehicles) put(v.x, v.y, v.z, v.spec.wid * 1.55, v.spec.len * 1.22, v.yaw);
+    for (const v of this.vehicles) if (Math.hypot(v.x - this.here.x, v.z - this.here.z) < 40) put(v.x, v.y, v.z, v.spec.wid * 1.55, v.spec.len * 1.22, v.yaw);
     this.blobs.count = k; this.blobs.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < this.pN; i++) { const v = this.pV[i]; if (v[3] <= 0) continue; v[3] -= dt; v[1] -= v[4] * dt; for (let k = 0; k < 3; k++) this.pPos[i * 3 + k] += v[k] * dt; if (v[3] <= 0) this.pPos[i * 3 + 1] = -50; }
     this.points.geometry.attributes.position.needsUpdate = true;
@@ -367,9 +382,17 @@ class Game {
     if (this.playing) this.play(dt); else this.preview(dt);
     this.world.setTime(this.save.hour, this.player.vehicle ?? this.player.p);
     this.updateEffects(dt);
-    if ((this.cullT = (this.cullT ?? 0) - dt) < 0) { this.cullT = 0.4; this.world.builder.cull(this.camera.position.x, this.camera.position.z, this.quality.level === 'low' ? 42 : 66); }
+    if ((this.cullT = (this.cullT ?? 0) - dt) < 0) { this.cullT = 0.4; this.trim(); }
     this.draw();
     this.ui.endFrame();
+  }
+
+  /** Skips what is too far away to notice, and shadows nobody can see. */
+  trim() {
+    const L = LEVELS[this.quality.level], { x, z } = this.camera.position;
+    this.world.builder.cull(x, z, L.small);
+    for (const v of this.vehicles) { const d = Math.hypot(v.x - x, v.z - z); v.group.visible = d < L.far; v.shade(d < L.far * 0.2 + 4); }
+    for (const n of this.people) { const d = Math.hypot(n.p.x - x, n.p.z - z); n.ch.group.visible = d < L.far; n.ch.mesh.castShadow = d < L.far * 0.16; }
   }
 
   draw() { if (this.usePost) this.post.render(this.scene, this.camera, this.time); else { this.renderer.setRenderTarget(null); this.renderer.render(this.scene, this.camera); } }
@@ -398,6 +421,7 @@ class Game {
     this.camera.lookAt(p.p.x + (port ? 0 : 1.15), port ? 0.62 : 1.05, p.p.z);
     for (const n of this.people) { n.dist = 30; if (n.mood !== 'ask' && n.kind === 'civil') n.update(dt); }
     for (const v of this.vehicles) v.sync(dt);
+    this.crowd.update(dt);
   }
 
   play(dt) {
@@ -410,6 +434,7 @@ class Game {
     // While driving, the body sits inside the vehicle; otherwise it stands where the player is.
     if (!p.vehicle) p.ch.group.position.copy(p.p);
     this.updatePeople(dt);
+    this.crowd.update(dt);
     this.traffic.update(dt);
     this.police.update(dt);
     for (const v of this.vehicles) v.sync(dt);
@@ -454,7 +479,7 @@ class Game {
     // walls
     const hit = c.push(p.p, 0.3, p.p.y, 1.7, p.ground ? 0.45 : 0.3);
     for (const v of this.vehicles) this.pushFromVehicle(p.p, 0.32, v, p.p.y);
-    p.p.x = clamp(p.p.x, -82, 82); p.p.z = clamp(p.p.z, -82, 82);
+    p.p.x = clamp(p.p.x, -82, 93.5); p.p.z = clamp(p.p.z, -82, 82);
 
     // jump, or climb when a wall is right in front
     const facing = hit && push > 0.2 && hit.nx * Math.sin(p.yaw) + hit.nz * Math.cos(p.yaw) < -0.45, rise = facing ? hit.top - p.p.y : 0;
@@ -648,7 +673,7 @@ class Game {
   /* ================================================================
    * Police
    * ================================================================ */
-  crime(level) { const seen = this.people.some((n) => n.alive && n.dist < 20 && n !== this.foe); if (!seen && level < 1) return; const before = Math.ceil(this.heat); this.heat = Math.min(3, Math.max(this.heat, 0.2) + level); this.calm = 0; this.coming = 16; if (Math.ceil(this.heat) > before) { this.ui.toast('Somebody called the police', 'bad'); this.sound.siren(); } }
+  crime(level) { const seen = this.people.some((n) => n.alive && n.dist < 20 && n !== this.foe); if (!seen && level < 1) return; const before = Math.ceil(this.heat); this.heat = Math.min(3, Math.max(this.heat, 0.2) + level); this.calm = 0; this.coming = 16; this.crowd.panic(this.here.x, this.here.z); if (Math.ceil(this.heat) > before) { this.ui.toast('Somebody called the police', 'bad'); this.sound.siren(); } }
 
   updateLaw(dt) {
     const p = this.player; if (this.heat <= 0) { p.held = 0; return; }
@@ -691,7 +716,7 @@ class Game {
   enterVehicle(v) {
     const p = this.player; if (v.driver === 'ai') {
       // hijack: the driver is pulled out
-      this.traffic.release(v); const side = v.spec.wid / 2 + 0.9, n = new Person(this); n.p.set(v.x + Math.cos(v.yaw) * side, 0.1, v.z - Math.sin(v.yaw) * side);
+      this.traffic.release(v); const side = v.spec.wid / 2 + 0.9, n = new Person(this, 'civil'); n.p.set(v.x + Math.cos(v.yaw) * side, 0.1, v.z - Math.sin(v.yaw) * side);
       if (n.ch.look.body === 'male' && n.brave > 0.6) { n.mood = 'fight'; n.cool = 1.5; } else { n.mood = 'flee'; n.fx = p.p.x; n.fz = p.p.z; n.timer = 9; }
       this.people.push(n); n.bubble(say('jacked')); const before = this.heat; this.crime(1); v.theft = this.heat - before; v.takenAt = this.time; for (const o of this.people) if (o !== n && o.dist < 12) o.scare(p.p);
     } else if (!v.mine && !v.work && !v.theft) { const before = this.heat; this.crime(v.type === 'police' ? 1.2 : 0.6); v.theft = this.heat - before; v.takenAt = this.time; }
@@ -782,12 +807,12 @@ class Game {
     const p = this.player.p; for (const n of this.people) n.update(dt);
     for (const n of this.people) {
       const far = n.dist > 68; if (n.gone && n.dist > 9) n.dead = true;
-      if (far && !n.stay) { if (n.kind === 'civil' && !n.gone && this.count() <= this.quality.crowd) n.toWalkway(p, 34, 62); else n.dead = true; }
+      if (far && !n.stay && !n.extra) { if (n.kind === 'civil' && !n.gone && this.count() <= this.quality.crowd) n.toWalkway(p, 34, 62); else n.dead = true; }
     }
     if (this.people.some((n) => n.dead)) { this.people.forEach((n) => n.dead && n.remove()); this.people = this.people.filter((n) => !n.dead); }
     if (this.count() < this.quality.crowd && Math.random() < dt) { const n = new Person(this); if (n.toWalkway(p, 34, 62)) this.people.push(n); else n.remove(); }
   }
-  count() { return this.people.reduce((s, n) => s + (n.kind === 'civil' && !n.stay ? 1 : 0), 0); }
+  count() { return this.people.reduce((s, n) => s + (n.kind === 'civil' && !n.stay && !n.extra ? 1 : 0), 0); }
 
   bubble(n, text) { const b = $('bubble'); b.textContent = text; b.classList.remove('hide'); this.bub = { n, t: 2.8 }; }
 
@@ -1011,7 +1036,7 @@ class Game {
   updateCamera(dt) {
     const p = this.player, c = this.cam, v = p.vehicle, port = innerWidth < innerHeight;
     if (v && this.time - (this.lookedAt ?? -9) > 1.1) { const back = v.speed < -1 ? v.yaw + Math.PI * 0 : v.yaw; c.yaw += wrap(back - c.yaw) * Math.min(1, dt * 4.6); c.pitch += (0.2 - c.pitch) * dt * 2; }
-    const want = v ? { danfo: 7.6, keke: 5.4, car: 6.4, police: 6.4, okada: 4.6 }[v.type] + Math.abs(v.speed) * 0.05 + (port ? 1.3 : 0) : port ? 3.9 : 3.3, h = v ? (v.type === 'danfo' ? 1.9 : 1.35) : 1.5;
+    const want = v ? { danfo: 7.6, keke: 5.4, car: 6.4, taxi: 6.4, bus: 9.6, police: 6.4, okada: 4.6 }[v.type] + Math.abs(v.speed) * 0.05 + (port ? 1.3 : 0) : port ? 3.9 : 3.3, h = v ? (v.type === 'bus' ? 2.4 : v.type === 'danfo' ? 1.9 : 1.35) : 1.5;
     const f = [Math.sin(c.yaw) * Math.cos(c.pitch), -Math.sin(c.pitch), Math.cos(c.yaw) * Math.cos(c.pitch)], side = v ? 0 : 0.34, tx = p.p.x - Math.cos(c.yaw) * side, tz = p.p.z + Math.sin(c.yaw) * side;
     this.camY = this.camY === undefined || Math.abs(this.camY - p.p.y) > 5 ? p.p.y : this.camY + (p.p.y - this.camY) * Math.min(1, dt * 12); const ty = this.camY + h;
     let free = this.world.collision.ray(tx, ty, tz, -f[0], -f[1], -f[2], want + 0.25) - 0.25;

@@ -3,6 +3,7 @@
  * The screen layer: bars, money, map, buttons, shop sheets, messages,
  * and the touch / keyboard controls.
  */
+import { JETTIES } from './street-life.js';
 export const naira = (n) => '₦' + Math.round(n).toLocaleString('en-NG');
 const $ = (id) => document.getElementById(id);
 
@@ -128,11 +129,12 @@ export class UI {
     const c = (this.mapPic = document.createElement('canvas')); c.width = c.height = W * S; const g = c.getContext('2d'), X = (v) => (v + W / 2) * S;
     g.fillStyle = '#6d5c47'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#34363a';
     roads.at.forEach((r, i) => { g.fillRect(X(r - roads.halfX[i]), X(-64), roads.halfX[i] * 2 * S, 128 * S); g.fillRect(X(-64), X(r - roads.halfZ[i]), 128 * S, roads.halfZ[i] * 2 * S); });
+    g.fillRect(X(63), X(-62), 9 * S, 124 * S); g.fillStyle = '#1f5566'; g.fillRect(X(75), 0, 400, c.height); g.fillStyle = '#a58a68'; for (const [z, w] of JETTIES) g.fillRect(X(75), X(z - w / 2), 19 * S, w * S);
     for (const s of solids) if (s.tag === 'house') { g.fillStyle = '#b9ab92'; g.fillRect(X(s.x0), X(s.z0), (s.x1 - s.x0) * S, (s.z1 - s.z0) * S); }
   }
   drawMap(px, pz, yaw, marks) {
     const c = $('map'), g = c.getContext('2d'), R = c.width / 2, z = 1.05;
-    g.save(); g.clearRect(0, 0, c.width, c.height); g.beginPath(); g.arc(R, R, R - 2, 0, 7); g.clip(); g.fillStyle = '#5d4e3c'; g.fillRect(0, 0, c.width, c.height);
+    g.save(); g.clearRect(0, 0, c.width, c.height); g.beginPath(); g.arc(R, R, R - 2, 0, 7); g.clip(); g.fillStyle = px > 0 ? '#1f5566' : '#5d4e3c'; g.fillRect(0, 0, c.width, c.height);
     g.translate(R, R); g.rotate(yaw); g.scale(z, z);
     g.drawImage(this.mapPic, -(px + this.mapHalf) * this.mapScale, -(pz + this.mapHalf) * this.mapScale);
     for (const m of marks) {

@@ -12,7 +12,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 /* Walkways: one loop round each of the four blocks, plus the market. */
-const LOOPS = [[-55.2, -8.7, -55.3, -7.4], [8.7, 55.2, -55.3, -7.4], [-55.2, -8.7, 7.4, 55.3], [8.7, 55.2, 7.4, 55.3]]
+export const LOOPS = [[-55.2, -8.7, -55.3, -7.4], [8.7, 55.2, -55.3, -7.4], [-55.2, -8.7, 7.4, 55.3], [8.7, 55.2, 7.4, 55.3]]
   .map(([x0, x1, z0, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
 
 const LINES = {
@@ -28,10 +28,10 @@ export const POLICE_LOOK = { body: 'male', skin: '#5f3820', hair: 'cap', hatColo
 const AGBERO_LOOK = () => ({ ...randomLook('male'), top: 'tee', topColour: pick(['#7c1f1c', '#1d5a3a', '#e9e6df']), hair: pick(['dreads', 'cap', 'lowcut']), size: 1.03, width: 1.12, bottom: pick(['trousers', 'shorts']) });
 
 export class Person {
-  constructor(g, kind = 'civil') {
+  constructor(g, kind = 'civil', wear = null) {
     this.g = g;
     this.kind = kind;
-    const look = kind === 'police' ? POLICE_LOOK : kind === 'agbero' ? AGBERO_LOOK() : randomLook();
+    const look = wear ? wear : kind === 'police' ? POLICE_LOOK : kind === 'agbero' ? AGBERO_LOOK() : randomLook();
     this.ch = new Character(look, 'low');
     g.scene.add(this.ch.group);
     this.p = this.ch.group.position;
@@ -190,6 +190,20 @@ export class Person {
       const a = Math.atan2(pl.p.x - this.p.x, pl.p.z - this.p.z), clear = g.world.collision.ray(this.p.x, this.p.y + 1.4, this.p.z, Math.sin(a), (pl.p.y - this.p.y) / d, Math.cos(a), d) >= d - 0.6;
       if (clear && d < 17) { this.speed = 0; this.face(pl.p.x, pl.p.z, dt); if (this.shootT < 0) { this.shootT = rand(1.0, 2.1); g.policeShot(this, d); } return 'aim'; }
     } else if (this.gun && d <= 3.5) { this.gun.removeFromParent(); this.gun = null; this.baton.visible = true; }
+
+    // Blocked by a stall or a wall? Walk round it for a moment, then try again.
+    this.wasT = (this.wasT ?? 0.5) - dt;
+    if (this.wasT < 0) {
+      const moved = Math.hypot(this.p.x - (this.wasX ?? -99), this.p.z - (this.wasZ ?? -99));
+      if (moved < 0.55 && d > 2.2) { this.roundT = rand(0.7, 1.8); this.roundSide = this.roundSide ? -this.roundSide : Math.random() < 0.5 ? 1 : -1; }
+      this.wasT = 0.5; this.wasX = this.p.x; this.wasZ = this.p.z;
+    }
+    if (this.roundT > 0 && d > 1.6) {
+      this.roundT -= dt;
+      const a = Math.atan2(pl.p.x - this.p.x, pl.p.z - this.p.z) + this.roundSide * 1.75;
+      this.go(this.p.x + Math.sin(a) * 3, this.p.z + Math.cos(a) * 3, 4.6, dt);
+      return 'sprint';
+    }
 
     if (d > (police ? 1.5 : 1.35)) { this.go(pl.p.x, pl.p.z, d > 4 ? (police ? 5.3 : 5.0) : 2.9, dt); return this.speed > 3.4 ? 'sprint' : 'jog'; }
     this.speed = 0; this.face(pl.p.x, pl.p.z, dt);

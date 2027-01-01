@@ -84,7 +84,7 @@ export class Sound {
 
   engine(on, speed, type) {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, base = { okada: 62, keke: 54, danfo: 38, car: 44, police: 46 }[type] ?? 45;
+    const t = this.ctx.currentTime, base = { okada: 62, keke: 54, danfo: 38, car: 44, taxi: 44, bus: 32, police: 46 }[type] ?? 45;
     const gear = (Math.abs(speed) % 7) / 7, f = base * (1 + gear * 0.9 + Math.abs(speed) * 0.035);
     this.eng[0].frequency.setTargetAtTime(f, t, 0.06); this.eng[1].frequency.setTargetAtTime(f * 0.5, t, 0.06);
     this.engFilter.frequency.setTargetAtTime(260 + Math.abs(speed) * 38, t, 0.1);

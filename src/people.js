@@ -120,6 +120,24 @@ function buildGeometry(body, partNames, detail) {
 /* ================================================================
  * Material: one shader paints skin, cloth, hair, eyes and shoes
  * ================================================================ */
+
+/* "EKO" in cracked yellow ink, for the back of a shirt. */
+let print = null;
+function printTexture() {
+  if (print) return print;
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = 256; c.height = 170;
+  g.textAlign = 'center'; g.fillStyle = '#f0b21c';
+  g.font = '900 88px "Arial Black", Impact, Arial, sans-serif'; g.fillText('EKO', 128, 92, 200);
+  g.font = '700 22px Arial, sans-serif'; g.fillText('NO DEY CARRY LAST', 128, 130, 200);
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.7})`; g.fillRect(Math.random() * 256, Math.random() * 170, 1 + Math.random() * 7, 1); }
+  print = new THREE.CanvasTexture(c);
+  print.colorSpace = THREE.SRGBColorSpace;
+  print.anisotropy = 4;
+  return print;
+}
+
 function makeMaterial(body) {
   const mat = new THREE.MeshStandardMaterial({
     roughness: 0.8,
@@ -132,6 +150,7 @@ function makeMaterial(body) {
     uTint: { value: Array.from({ length: 7 }, () => new THREE.Color(1, 1, 1)) },
     uTint2: { value: new THREE.Color(1, 1, 1) },
     uPattern: { value: new THREE.Vector2(0, 0) }, // x: top pattern, y: bottom pattern
+    uPrint: { value: printTexture() }, uPrintOn: { value: 0 }, // words on the back of the shirt
   };
 
   mat.onBeforeCompile = (sh) => {
@@ -141,10 +160,11 @@ function makeMaterial(body) {
       .replace('#include <common>', `#include <common>
         attribute vec4 extra;
         varying vec3 vExtra;
-        varying vec2 vPUv;`)
+        varying vec2 vPUv;
+        varying vec3 vRest;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vExtra = vec3(extra.x, extra.y / 127.0, extra.z / 255.0);
-        vPUv = uv;`);
+        vPUv = uv; vRest = vec3(position.xy, normal.z);`);
 
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -154,6 +174,7 @@ function makeMaterial(body) {
         uniform vec3 uTint[7];
         uniform vec3 uTint2;
         uniform vec2 uPattern;
+        uniform sampler2D uPrint; uniform float uPrintOn; varying vec3 vRest;
         float pHash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
 
         // Cloth patterns: 1 = Ankara circles, 2 = stripes, 3 = check, 4 = reflective work vest
@@ -187,6 +208,10 @@ function makeMaterial(body) {
           shade = mix(0.42, 1.0, smoothstep(0.25, 1.0, shade));
         } else if (region < 1.5) {
           col = clothPattern(uTint[1], uTint2, uPattern.x, vPUv);
+          if (uPrintOn > 0.5 && vRest.z < 0.0) {
+            vec2 w = vec2(0.5 - vRest.x / 0.30, (vRest.y - 1.19) / 0.20);
+            if (w.x > 0.0 && w.x < 1.0 && w.y > 0.0 && w.y < 1.0) { vec4 ink = texture2D(uPrint, w); col = mix(col, ink.rgb, ink.a * 0.94); }
+          }
         } else if (region < 2.5) {
           col = clothPattern(uTint[2], uTint2, uPattern.y, vPUv);
           col *= 0.93 + 0.14 * pHash(vPUv * 600.0);
@@ -214,6 +239,64 @@ function makeMaterial(body) {
         .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * foldStrength;'));
   };
   mat.customProgramCacheKey = () => 'person';
+  return mat;
+}
+
+/* ================================================================
+ * The background crowd (crowd.js) uses the same bodies and the same paint,
+ * but reads its colours and its bones from lists instead of one by one.
+ * ================================================================ */
+
+/** All clothes of one outfit joined into one shape. */
+export const crowdParts = (body, parts) => buildGeometry(body, parts, 'low');
+
+/* Moves the corners of the body with the bones stored in the "pose" picture. */
+const CROWD_BONES = `
+  attribute vec4 skinIndex, skinWeight, iSkin;
+  uniform sampler2D uPose;
+  mat4 crowdBone(float b) {
+    int x = int(b) * 4, y = int(iSkin.w + 0.5);
+    return mat4(texelFetch(uPose, ivec2(x, y), 0), texelFetch(uPose, ivec2(x + 1, y), 0), texelFetch(uPose, ivec2(x + 2, y), 0), texelFetch(uPose, ivec2(x + 3, y), 0));
+  }
+  mat4 crowdPose() {
+    return crowdBone(skinIndex.x) * skinWeight.x + crowdBone(skinIndex.y) * skinWeight.y + crowdBone(skinIndex.z) * skinWeight.z + crowdBone(skinIndex.w) * skinWeight.w;
+  }`;
+
+export function crowdMaterial(body, pose) {
+  const mat = makeMaterial(body), paint = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh) => {
+    paint(sh);
+    sh.uniforms.uPose = { value: pose };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        ${CROWD_BONES}
+        attribute vec4 iTop, iBottom, iAccent;
+        varying vec3 vT0, vT1, vT2, vT5; varying vec2 vPat;`)
+      .replace('#include <beginnormal_vertex>', `mat4 pose = crowdPose();
+        #include <beginnormal_vertex>
+        objectNormal = mat3(pose) * objectNormal;
+        vT0 = iSkin.rgb; vT1 = iTop.rgb; vT2 = iBottom.rgb; vT5 = iAccent.rgb; vPat = vec2(iTop.w, iBottom.w);`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (pose * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('uniform vec3 uTint[7];', 'varying vec3 vT0, vT1, vT2, vT5; varying vec2 vPat;')
+      .replace('uniform vec3 uTint2;', '').replace('uniform vec2 uPattern;', '')
+      .replace(/uTint\[0\]/g, 'vT0').replace(/uTint\[1\]/g, 'vT1').replace(/uTint\[2\]/g, 'vT2')
+      .replace(/uTint\[3\]/g, 'vec3(0.03)').replace(/uTint\[4\]/g, 'vec3(0.008)').replace(/uTint\[6\]/g, 'vT5')
+      .replace(/uTint2/g, 'vT5').replace(/uPattern/g, 'vPat');
+  };
+  mat.customProgramCacheKey = () => 'crowd';
+  return mat;
+}
+
+/** The same movement for the shadow picture. */
+export function crowdDepth(pose) {
+  const mat = new THREE.MeshDepthMaterial();
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uPose = { value: pose };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${CROWD_BONES}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (crowdPose() * vec4(transformed, 1.0)).xyz;');
+  };
   return mat;
 }
 
@@ -331,6 +414,7 @@ export class Character {
     set('hat', look.hatColour ?? '#1b1c20');
     u.uTint2.value.set(look.accent ?? '#c8912a');
     u.uPattern.value.set(look.topPattern ?? 0, look.bottomPattern ?? 0);
+    u.uPrintOn.value = look.print ? 1 : 0;
     this.inner.scale.set(look.size * look.width, look.size, look.size * look.width);
   }
 

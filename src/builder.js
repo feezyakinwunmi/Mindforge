@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 
 const CHUNK = 40; // metres per chunk; chunks outside the camera view are skipped
+const FINE = { fruit: 14 }; // very small things use smaller chunks, so they can be hidden sooner
 
 export class Builder {
   constructor() {
@@ -19,7 +20,7 @@ export class Builder {
   }
 
   bucket(mat, x, z) {
-    const key = `${mat}|${Math.floor(x / CHUNK)}|${Math.floor(z / CHUNK)}`;
+    const size = FINE[mat] ?? CHUNK, key = `${mat}|${Math.floor(x / size)}|${Math.floor(z / size)}`;
     let b = this.buckets.get(key);
     if (!b) this.buckets.set(key, (b = { mat, pos: [], nor: [], uv: [], col: [], idx: [] }));
     return b;
@@ -116,8 +117,8 @@ export class Builder {
     for (const m of this.small) {
       const c = m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere);
       const d = Math.hypot(c.center.x - x, c.center.z - z) - c.radius;
-      m.visible = d < far;
-      m.castShadow = d < 14;
+      m.visible = d < (m.userData.fine ? far * 0.42 : far);
+      m.castShadow = d < (m.userData.fine ? 5 : far * 0.21);
     }
   }
 
@@ -134,7 +135,8 @@ export class Builder {
       m.castShadow = !materials[b.mat].userData.noShadow;
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
-      if (b.mat === 'props' || b.mat === 'goods') this.small.push(m); // small things are hidden when far away
+      m.userData.fine = !!FINE[b.mat];
+      if (b.mat === 'props' || b.mat === 'goods' || FINE[b.mat]) this.small.push(m); // small things are hidden when far away
       parent.add(m);
     }
     this.buckets.clear();
@@ -230,7 +232,7 @@ export class Collision {
     for (let i = 0; i <= steps; i++) {
       const t = (i / steps) * max;
       for (const s of this.near(ox + dx * t, oz + dz * t, 1)) {
-        if (seen.has(s)) continue;
+        if (seen.has(s) || s.tag === 'edge') continue; // the camera can see past the water fence
         seen.add(s);
         const top = Math.max(s.h0, s.h1) - (s.h0 !== s.h1 ? Math.abs(s.h0 - s.h1) * 0.5 : 0);
         let t0 = 0, t1 = best;

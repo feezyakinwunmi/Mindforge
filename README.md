@@ -18,6 +18,9 @@ npm start
 | `src/world.js` | Streets, houses, market, sky, day and night |
 | `src/people.js` | Bodies, clothes, hair, skin and animation |
 | `src/people-ai.js` | How people on the street behave and what they say |
+| `src/crowd.js` | The big background crowd. People become full characters when you come close |
+| `src/street-life.js` | Stalls, fruit, awnings, roof billboards, masts, the lagoon and the horizon |
+| `src/ads.js` | Every advert and poster. **Change the words at the top.** |
 | `src/items.js` | Everything you can pick up, use or sell. Add one line to add an item. |
 | `src/police-cars.js` | Police cars that chase you |
 | `src/post.js` | The film look: glow, colours, contact shadows |

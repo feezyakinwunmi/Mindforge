@@ -19,6 +19,8 @@ export const TYPES = {
   keke: { name: 'Keke napep', top: 14.5, accel: 6.5, turn: 2.3, len: 2.7, wid: 1.35, h: 1.8, seat: [0, 0.36, 0.45], exit: 1.25, price: 1650000, pay: 1, sit: 'drive' },
   car: { name: 'Saloon car', top: 27, accel: 9.5, turn: 1.75, len: 4.45, wid: 1.76, h: 1.45, seat: [0.37, 0.16, 0.12], exit: 1.45, price: 5200000, pay: 1.5, sit: 'drive' },
   police: { name: 'Police car', top: 25, accel: 10, turn: 1.9, len: 4.45, wid: 1.76, h: 1.6, seat: [0.37, 0.16, 0.12], exit: 1.45, price: 0, pay: 1, sit: 'drive' },
+  taxi: { name: 'Taxi', top: 25, accel: 9, turn: 1.75, len: 4.45, wid: 1.76, h: 1.45, seat: [0.37, 0.16, 0.12], exit: 1.45, price: 4800000, pay: 1.6, sit: 'drive' },
+  bus: { name: 'Big bus', top: 17, accel: 4.6, turn: 1.15, len: 7.3, wid: 2.3, h: 2.8, seat: [0.55, 0.78, 2.5], exit: 1.9, price: 9000000, pay: 3, sit: 'drive' },
   okada: { name: 'Okada', top: 23, accel: 9, turn: 2.5, len: 2.0, wid: 0.7, h: 1.1, seat: [0, 0.42, -0.12], exit: 0.9, price: 780000, pay: 0.8, sit: 'drive' },
 };
 
@@ -172,6 +174,64 @@ function policeShape() {
   return made;
 }
 
+/* ---------------- Lagos taxi: yellow saloon with two black bands ---------------- */
+function taxiShape() {
+  const made = carShape('#dba20f'), s = made.shape;
+  for (const k of [-1, 1]) for (const [y, h] of [[0.79, 0.055], [0.67, 0.055]]) s.box(k * 0.884, y, -0.1, 0.018, h, 3.1, BLACK, 0.4);
+  s.box(0, 1.53, -0.05, 0.42, 0.13, 0.16, C('#f2ead2'), 0.4); s.box(0, 1.47, -0.05, 0.5, 0.03, 0.2, BLACK, 0.5);
+  return made;
+}
+
+/* ---------------- big bus: flat front, tall windows, loaded roof ---------------- */
+function busShape(colour = '#1c3f9c') {
+  const s = new Shape(), body = C(colour);
+  const R = [[-3.62, 0.5, 1.45, 2.5, 1.02, 1.06, 0.94], [-3.5, 0.42, 1.46, 2.66, 1.12, 1.13, 1.0], [-2.5, 0.4, 1.46, 2.72, 1.14, 1.14, 1.02], [-1.4, 0.4, 1.46, 2.74, 1.14, 1.14, 1.02], [-0.3, 0.4, 1.46, 2.74, 1.14, 1.14, 1.02],
+    [0.8, 0.4, 1.46, 2.74, 1.14, 1.14, 1.02], [1.9, 0.4, 1.46, 2.73, 1.14, 1.14, 1.02], [2.9, 0.4, 1.44, 2.70, 1.14, 1.13, 1.0], [3.42, 0.42, 1.36, 2.52, 1.11, 1.1, 0.94], [3.62, 0.5, 1.22, 1.32, 1.02, 1.02, 0.96]];
+  s.loft(R.map(([z, a, b, t, wl, wb, wr], i) => ({ z, pts: [[wl * 0.94, a], [wl, a + 0.14], [wl + 0.01, a + (b - a) * 0.5], [wl + 0.01, a + (b - a) * 0.66], [wb, b], [wr + 0.08, t - 0.2], [wr, t - 0.06], [wr * 0.7, t], [0, t + 0.03]], cap: i === 0 ? [TRIM, BODY, STRIPE, TAIL, GLASS, BODY, BODY, BODY] : [TRIM, LIGHT, STRIPE, BODY, BODY, BODY, BODY, BODY] })),
+    (i, j) => { if (j === 0) return TRIM; if (j === 2) return STRIPE; if (j === 4 && i >= 1 && i <= 7) return GLASS; if (i === 8 && j >= 4) return GLASS; if (i === 8 && j === 1) return LIGHT; return BODY; }, { ...palette(colour), [STRIPE]: [C('#e9e4d4'), 0.4, 0] });
+  for (const z of [-3.46, -2.5, -1.4, -0.3, 0.8, 1.9, 2.86]) for (const k of [-1, 1]) s.box(k * 1.11, 1.96, z, 0.05, 1.06, 0.1, body, 0.35);
+  for (const k of [-1, 1]) { s.box(k * 1.12, 1.48, -0.3, 0.05, 0.05, 6.3, BLACK, 0.5); s.box(k * 1.1, 2.48, -0.3, 0.05, 0.06, 6.3, body, 0.4); s.box(k * 1.3, 1.9, 3.3, 0.16, 0.36, 0.08, BLACK); s.box(k * 1.155, 0.95, 2.3, 0.02, 1.1, 0.03, BLACK); s.box(k * 1.155, 0.95, 1.5, 0.02, 1.1, 0.03, BLACK); }
+  s.box(0, 2.02, 3.545, 0.05, 1.0, 0.05, body, 0.4); s.box(0, 0.52, 3.64, 2.0, 0.22, 0.16, BLACK, 0.7); s.box(0, 0.52, -3.62, 2.0, 0.22, 0.14, BLACK, 0.7);
+  for (let i = 0; i < 4; i++) s.box(0, 0.86 + i * 0.07, 3.63, 1.1, 0.025, 0.03, STEEL, 0.3, 0.7);
+  for (const k of [-1, 1]) s.box(k * 0.86, 2.92, -0.8, 0.04, 0.05, 4.4, STEEL, 0.4, 0.6); for (const z of [-3, -1.9, -0.8, 0.3, 1.4]) s.box(0, 2.85, z, 1.76, 0.05, 0.05, STEEL, 0.4, 0.6);
+  for (const [x, z, w, h, d, c] of [[-0.3, -2.3, 1.1, 0.42, 0.9, '#7a5535'], [0.35, -1.2, 0.8, 0.5, 0.9, '#a8281e'], [-0.3, -0.2, 0.9, 0.34, 0.8, '#d8cfb8'], [0.3, 0.8, 0.9, 0.44, 0.7, '#2f6b3a']]) s.box(x, 2.9 + h / 2, z, w, h, d, C(c), 0.9);
+  return { shape: s, wheels: [[0.98, 0.43, 2.1, 1], [-0.98, 0.43, 2.1, 1], [0.98, 0.43, -2.1, 0], [-0.98, 0.43, -2.1, 0]], wr: 0.43, ww: 0.27, hub: '#c4c0b2' };
+}
+
+/* ---------------- words painted on vehicles ----------------
+ * One small picture with a line for each vehicle; the parts are
+ * [line, x, y, z, width, height, side: f(ront) b(ack) l(eft) r(ight)] */
+const WORDS = [['NO CONDITION IS PERMANENT', '#141414', '#f4d35a'], ['OJOTA • CMS • EPE', '#f1ecdc', '#8f1510'], ['OKADA RIDE', '#f0c21c', '#111111'], ['LSD 274 KJA', '#eeeade', '#14408c'], ['EKO EXPRESS', null, '#ffffff'], ['TAXI', '#f2ead2', '#111111'], ['GOD DEY', null, '#111111'], ['AGEGE • OBALENDE', '#111111', '#ffd23a']];
+const DECALS = {
+  danfo: [[0, 0, 1.0, -2.37, 1.3, 0.2, 'b'], [1, 0, 2.17, 1.72, 1.1, 0.2, 'f'], [3, 0, 0.68, 2.36, 0.5, 0.13, 'f'], [3, 0, 0.68, -2.375, 0.5, 0.13, 'b'], [6, 0.945, 0.98, -0.9, 0.9, 0.17, 'r'], [6, -0.945, 0.98, -0.9, 0.9, 0.17, 'l']],
+  bus: [[4, 1.165, 1.27, -0.9, 2.6, 0.26, 'r'], [4, -1.165, 1.27, -0.9, 2.6, 0.26, 'l'], [7, 0, 2.47, 3.6, 1.5, 0.22, 'f'], [3, 0, 0.72, 3.67, 0.55, 0.15, 'f'], [4, 0, 1.24, -3.7, 1.5, 0.24, 'b'], [3, 0, 0.72, -3.7, 0.55, 0.15, 'b']],
+  okada: [[2, 0, 0.7, -0.885, 0.3, 0.13, 'b']], keke: [[6, 0, 1.1, -1.285, 0.7, 0.16, 'b'], [3, 0, 0.5, -1.305, 0.4, 0.12, 'b']],
+  taxi: [[5, 0, 1.53, 0.035, 0.38, 0.11, 'f'], [5, 0, 1.53, -0.135, 0.38, 0.11, 'b'], [3, 0, 0.56, 2.276, 0.5, 0.13, 'f'], [3, 0, 0.66, -2.25, 0.5, 0.13, 'b']],
+  car: [[3, 0, 0.56, 2.276, 0.5, 0.13, 'f'], [3, 0, 0.66, -2.25, 0.5, 0.13, 'b']],
+};
+const decalGeo = {};
+let decalMat = null;
+function decals(type) {
+  if (!DECALS[type]) return null;
+  if (!decalMat) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 512;
+    WORDS.forEach(([t, bg, ink], i) => { if (bg) { g.fillStyle = bg; g.fillRect(0, i * 64, 512, 64); } g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 44px "Arial Black", Arial, sans-serif'; g.fillText(t, 256, i * 64 + 34, 490); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    decalMat = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.3, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+  }
+  if (!decalGeo[type]) {
+    const p = [], n = [], uv = [], idx = [];
+    for (const [line, x, y, z, w, h, side] of DECALS[type]) {
+      const dir = { f: [1, 0, 0, 1], b: [-1, 0, 0, -1], r: [0, -1, 1, 0], l: [0, 1, -1, 0] }[side], i = p.length / 3, v1 = 1 - line / 8 - 0.004, v0 = 1 - (line + 1) / 8 + 0.004;
+      for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x + (dir[0] * a * w) / 2, y + (c * h) / 2, z + (dir[1] * a * w) / 2); n.push(dir[2], 0, dir[3]); uv.push(a > 0 ? 0.99 : 0.01, c > 0 ? v1 : v0); }
+      idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    }
+    const g = (decalGeo[type] = new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  }
+  return new THREE.Mesh(decalGeo[type], decalMat);
+}
+
 /* ---------------- danfo: yellow bus with two black stripes ---------------- */
 function danfoShape(colour = '#e2a512') {
   const s = new Shape();
@@ -227,9 +287,18 @@ function okadaShape(colour = '#a3201a') {
   return { shape: s, wheels: [[0, 0.3, 0.66, 1], [0, 0.3, -0.62, 0]], wr: 0.3, ww: 0.1, hub: '#3a3a3c' };
 }
 
-const MAKE = { police: policeShape, car: carShape, danfo: danfoShape, keke: kekeShape, okada: okadaShape };
+const MAKE = { taxi: taxiShape, bus: busShape, police: policeShape, car: carShape, danfo: danfoShape, keke: kekeShape, okada: okadaShape };
 const cache = {};
 
+/* A parked vehicle is drawn as one piece, wheels included, so a full car park stays cheap. */
+function parkedShape(made) {
+  const s = new Shape(), add = (g, mtx) => { const a = g.attributes, v = new V3(), i0 = s.p.length / 3; for (let i = 0; i < a.position.count; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(mtx); s.p.push(v.x, v.y, v.z); s.n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); s.c.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i)); s.m.push(a.surf.getX(i), a.surf.getY(i)); } for (const i of g.index.array) s.idx.push(i0 + i); };
+  add(made.geo, new THREE.Matrix4());
+  for (const [x, y, z] of made.wheels) add(wheelGeometry(made.wr, made.ww, made.hub), new THREE.Matrix4().makeTranslation(x, y, z));
+  return s.geometry();
+}
+
+export const BUS_COLOURS = ['#1c3f9c', '#1c3f9c', '#c4511a', '#1d6a4a', '#a11d18'];
 export const CAR_COLOURS = ['#b9bcc0', '#1b1c1f', '#7a1a1a', '#244a72', '#e9e7df', '#3f5a46', '#8a7a5a'];
 
 /**
@@ -249,6 +318,12 @@ export class Vehicle {
     const mesh = new THREE.Mesh(made.geo, material);
     mesh.castShadow = mesh.receiveShadow = true;
     this.body.add(mesh);
+    this.moving = [mesh];
+    this.parked = new THREE.Mesh((made.still ??= parkedShape(made)), material);
+    this.parked.castShadow = this.parked.receiveShadow = true;
+    this.parked.visible = false;
+    this.body.add(this.parked);
+    const words = decals(type); if (words) this.body.add(words);
 
     this.wheels = made.wheels.map(([x, y, z, front]) => {
       const pivot = new THREE.Group(), w = new THREE.Mesh(wheelGeometry(made.wr, made.ww, made.hub), material);
@@ -256,6 +331,7 @@ export class Vehicle {
       pivot.position.set(x, y, z);
       pivot.add(w);
       (type === 'okada' ? this.body : this.group).add(pivot);
+      this.moving.push(pivot);
       return { pivot, w, front };
     });
     this.wr = made.wr;
@@ -271,10 +347,14 @@ export class Vehicle {
 
   get seatPoint() { return this.spec.seat; }
 
+  shade(on) { if (on !== this.shaded) { this.shaded = on; this.group.traverse((m) => { if (m.isMesh && m.material === material) m.castShadow = on; }); } }
+
   /** Puts the model where the numbers say it is. */
   sync(dt) {
     this.group.position.set(this.x, this.y, this.z);
     this.group.rotation.y = this.yaw;
+    const still = !this.driver && this.speed === 0 && Math.abs(this.steer) < 0.05;
+    if (still !== this.parked.visible) { this.parked.visible = still; for (const m of this.moving) m.visible = !still; }
     this.spin += (this.speed * dt) / this.wr;
     for (const { pivot, w, front } of this.wheels) { w.rotation.x = this.spin; if (front) pivot.rotation.y = this.steer * 0.55; }
 
